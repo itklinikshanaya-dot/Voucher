@@ -712,11 +712,10 @@
     <!-- ========================================================= -->
     <script>
         // =========================================================
-        // KONFIGURASI SUPABASE (Isi langsung di sini sebelum deploy
-        // atau masukkan melalui menu Pengaturan Admin di aplikasi)
+        // KONFIGURASI SUPABASE (Terhubung otomatis ke project Anda)
         // =========================================================
-        const DEFAULT_SUPABASE_URL = ""; // Contoh: "https://xyzcompany.supabase.co"
-        const DEFAULT_SUPABASE_ANON_KEY = ""; // Contoh: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        const DEFAULT_SUPABASE_URL = "https://kugimrnsfvphburlkzzv.supabase.co";
+        const DEFAULT_SUPABASE_ANON_KEY = "sb_publishable_njxOUeytJeAGtdO7JX24Gg_w3iWZcTK";
 
         // 1. Vektor Logo Klinik Utama Shanaya Purwakarta (Identik tanpa perubahan elemen)
         const SHANAYA_LOGO_SVG = `
@@ -819,7 +818,19 @@
 
             try {
                 supabaseClient = window.supabase.createClient(supabaseUrl, supabaseAnonKey);
-                await syncFromDatabase(notify);
+                const syncOk = await syncFromDatabase(notify);
+
+                if (!syncOk) {
+                    if (badge) {
+                        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200';
+                        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span>Periksa Tabel DB</span>`;
+                    }
+                    if (modalBadge) {
+                        modalBadge.textContent = 'Tabel Belum Siap';
+                        modalBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500 text-white';
+                    }
+                    return false;
+                }
 
                 if (realtimeChannel) {
                     supabaseClient.removeChannel(realtimeChannel);
@@ -844,6 +855,63 @@
                 console.error('Supabase init error:', err);
                 supabaseClient = null;
                 if (notify) showToast('Gagal terhubung ke Supabase. Menggunakan penyimpanan lokal.', 'error');
+                return false;
+            }
+        }
+
+        async function syncFromDatabase(notify = false) {
+            if (!supabaseClient) return false;
+            try {
+                const { data, error } = await supabaseClient
+                    .from('vouchers')
+                    .select('*')
+                    .order('id', { ascending: false });
+
+                if (error) throw error;
+                if (Array.isArray(data)) {
+                    vouchers = data.map(mapDbRowToVoucher);
+                    localStorage.setItem('shanaya_vouchers_v3', JSON.stringify(vouchers));
+                    updateBadgeCount();
+                    renderKasirClaimedQueue();
+                    renderVoucherHistory();
+                    if (!document.getElementById('input-tindakan').value.trim()) {
+                        generateNewVoucherNumber(false);
+                    }
+                    if (notify) showToast(`Sinkronisasi Supabase berhasil (${vouchers.length} data).`, 'success');
+                }
+                return true;
+            } catch (err) {
+                console.error('Sync Supabase error:', err);
+                if (notify) showToast(`Gagal sinkronisasi Supabase: ${err.message || 'Periksa tabel vouchers'}`, 'error');
+                return false;
+            }
+        }
+
+        async function upsertVoucherToCloud(voucherObj) {
+            localStorage.setItem('shanaya_vouchers_v3', JSON.stringify(vouchers));
+            if (!supabaseClient) return true;
+            try {
+                const { error } = await supabaseClient
+                    .from('vouchers')
+                    .upsert(mapVoucherToDbRow(voucherObj), { onConflict: 'code' });
+                if (error) throw error;
+                return true;
+            } catch (err) {
+                console.error('Upsert Supabase error:', err);
+                showToast(`Gagal simpan ke Supabase: ${err.message || 'Cek koneksi'}`, 'error');
+                return false;
+            }
+        }
+
+        async function deleteVoucherFromCloud(code) {
+            localStorage.setItem('shanaya_vouchers_v3', JSON.stringify(vouchers));
+            if (!supabaseClient) return true;
+            try {
+                const { error } = await supabaseClient.from('vouchers').delete().eq('code', code);
+                if (error) throw error;
+                return true;
+            } catch (err) {
+                console.error('Delete Supabase error:', err);
                 return false;
             }
         }
@@ -1066,6 +1134,12 @@
                 return null;
             }
 
+            // Sinkronkan terlebih dahulu agar nomor urut tidak bentrok jika ada admin lain
+            if (supabaseClient) {
+                await syncFromDatabase(false);
+                generateNewVoucherNumber(false);
+            }
+
             const voucherData = {
                 code: currentVoucherCode,
                 nama: '',
@@ -1247,15 +1321,20 @@ Terima kasih & sehat selalu!`;
 
             const box = document.getElementById('pasien-result-box');
 
-            // Ambil data terbaru langsung dari Supabase jika terhubung
+            // Ambil data terbaru langsung dari Supabase menggunakan index code
             if (supabaseClient) {
+                box.className = 'rounded-2xl border-2 border-dashed border-sky-200 p-6 text-center bg-sky-50/40 transition-all';
+                box.innerHTML = `
+                    <i class="fa-solid fa-spinner fa-spin text-2xl text-shanaya-blue mb-2"></i>
+                    <p class="text-xs font-semibold text-slate-600">Memeriksa kode voucher <span class="font-mono font-bold">${code}</span>...</p>
+                `;
                 try {
-                    const { data } = await supabaseClient
+                    const { data, error } = await supabaseClient
                         .from('vouchers')
                         .select('*')
-                        .ilike('code', code)
+                        .eq('code', code)
                         .maybeSingle();
-                    if (data) {
+                    if (!error && data) {
                         const mapped = mapDbRowToVoucher(data);
                         const idx = vouchers.findIndex(v => v.code.toUpperCase() === mapped.code.toUpperCase());
                         if (idx > -1) vouchers[idx] = mapped;
