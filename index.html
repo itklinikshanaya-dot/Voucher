@@ -1,0 +1,2100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Voucher Tindakan - Klinik Utama Shanaya Purwakarta</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- QRCode.js untuk Generate QR Validasi Otomatis -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    
+    <!-- html2pdf.js untuk Export PDF Presisi 15 x 7 cm -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <!-- Supabase JS SDK v2 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        shanaya: {
+                            blue: '#0091D5',
+                            green: '#70B89C',
+                            lime: '#BED600',
+                            red: '#FF0000',
+                            dark: '#0F172A'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* =========================================================
+           TRANSISI TAB HALUS
+           ========================================================= */
+        .tab-content {
+            display: none;
+            animation: fadeSlideIn 0.25s ease-out forwards;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        @keyframes fadeSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(6px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* =========================================================
+           DESAIN FISIK VOUCHER 15 CM x 7 CM (LANDSCAPE)
+           ========================================================= */
+        .voucher-physical {
+            width: 15cm;
+            height: 7cm;
+            background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 58%, #e0f2fe 100%);
+            border: 1.5px solid #0091D5;
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: row;
+            align-items: stretch;
+        }
+
+        /* Garis sobekan tiket vertikal di antara info utama dan panel QR */
+        .perforation-vertical {
+            position: relative;
+            width: 0;
+            border-left: 2px dashed #7dd3fc;
+            margin: 10px 0;
+            flex-shrink: 0;
+        }
+        .perforation-vertical::before,
+        .perforation-vertical::after {
+            content: '';
+            position: absolute;
+            left: -8px;
+            width: 14px;
+            height: 14px;
+            background-color: #f8fafc;
+            border: 1.5px solid #0091D5;
+            border-radius: 9999px;
+            z-index: 20;
+        }
+        .perforation-vertical::before { top: -18px; }
+        .perforation-vertical::after { bottom: -18px; }
+
+        /* =========================================================
+           PENGATURAN CETAK FISIK PRESISI 15 CM X 7 CM
+           ========================================================= */
+        @media print {
+            @page {
+                size: 15cm 7cm;
+                margin: 0;
+            }
+            html, body {
+                width: 15cm !important;
+                height: 7cm !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+                overflow: hidden !important;
+            }
+            body * {
+                visibility: hidden;
+            }
+            #print-area-wrapper, #print-area-wrapper * {
+                visibility: visible;
+            }
+            #voucher-scale-box {
+                transform: none !important;
+            }
+            #print-area-wrapper {
+                position: fixed !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 15cm !important;
+                height: 7cm !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                box-shadow: none !important;
+                border-radius: 0 !important;
+            }
+            .voucher-physical {
+                width: 15cm !important;
+                height: 7cm !important;
+                border-radius: 0 !important;
+                border: 1px solid #0091D5 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .perforation-vertical::before,
+            .perforation-vertical::after {
+                background-color: #ffffff !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="no-print fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Top Navigation Header -->
+    <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between py-3 gap-3">
+                <!-- Brand Logo (Klik 3x untuk membuka Akses Tersembunyi Admin & Kasir) -->
+                <div class="flex items-center justify-between">
+                    <div id="header-logo-container" onclick="handleSecretLogoTap()" class="h-10 sm:h-11 flex items-center cursor-pointer select-none" title="Klinik Utama Shanaya Purwakarta"></div>
+                    <span class="sm:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
+                        <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+                        Portal Klaim Pasien
+                    </span>
+                </div>
+
+                <!-- Navigasi Publik (Halaman Admin disembunyikan dari menu publik) -->
+                <nav class="flex items-center bg-slate-100 p-1 rounded-xl gap-1" aria-label="Tabs">
+                    <button type="button" onclick="switchTab('pasien')" id="tab-btn-pasien" class="tab-btn flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all duration-200 bg-white text-slate-900 shadow-xs">
+                        <i class="fa-solid fa-hand-holding-heart text-shanaya-blue"></i>
+                        <span>Portal Pasien Claim</span>
+                    </button>
+                    <button type="button" onclick="switchTab('admin')" id="tab-btn-admin" class="tab-btn hidden flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all duration-200 text-slate-600 hover:text-slate-900">
+                        <i id="admin-lock-icon" class="fa-solid fa-lock text-amber-600"></i>
+                        <span>Halaman Admin & Kasir</span>
+                        <span id="badge-count" class="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-bold bg-slate-200 text-slate-700 rounded-full">0</span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-5">
+
+        <!-- Alur Proses PRD Banner -->
+        <div class="no-print max-w-3xl mx-auto mb-5 bg-white border border-slate-200/90 rounded-2xl p-3 sm:px-5 shadow-2xs">
+            <div class="grid grid-cols-3 gap-2 text-center text-[11px] sm:text-xs">
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-1.5 text-slate-600">
+                    <span class="w-5 h-5 rounded-full bg-amber-100 text-amber-800 font-bold flex items-center justify-center text-[10px] shrink-0">1</span>
+                    <span><strong>Admin</strong> Input & Kirim WA</span>
+                </div>
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-1.5 text-slate-600 border-x border-slate-100 px-1">
+                    <span class="w-5 h-5 rounded-full bg-sky-100 text-sky-800 font-bold flex items-center justify-center text-[10px] shrink-0">2</span>
+                    <span><strong>Pasien</strong> Claim Voucher</span>
+                </div>
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-1.5 text-slate-600">
+                    <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center text-[10px] shrink-0">3</span>
+                    <span><strong>Kasir</strong> Validasi Akhir</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- TAB 1: PORTAL PASIEN CLAIM VOUCHER                        -->
+        <!-- ========================================================= -->
+        <section id="tab-pasien" class="tab-content active">
+            <div class="max-w-2xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7">
+                <div class="text-center mb-6">
+                    <div class="w-12 h-12 rounded-2xl bg-sky-50 text-shanaya-blue flex items-center justify-center mx-auto mb-3 border border-sky-100">
+                        <i class="fa-solid fa-ticket text-xl"></i>
+                    </div>
+                    <h1 class="text-lg sm:text-xl font-display font-bold text-slate-900">Portal Klaim Voucher Pasien</h1>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1">Masukkan <strong>Kode Voucher</strong> yang Anda terima dari Admin Klinik Utama Shanaya untuk melakukan aktivasi / klaim sebelum ke Kasir.</p>
+                </div>
+
+                <!-- Input Kode Voucher Pasien -->
+                <div class="mb-6">
+                    <label for="pasien-claim-input" class="block text-xs font-bold text-slate-700 mb-1.5">Kode Voucher Anda</label>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <div class="relative flex-1">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i class="fa-solid fa-hashtag"></i>
+                            </span>
+                            <input type="text" id="pasien-claim-input" oninput="handlePasienLookup(this.value)" placeholder="Contoh: SHN-0001"
+                                class="w-full pl-10 pr-10 py-3 font-mono text-base font-bold uppercase bg-slate-50 border-2 border-slate-200 rounded-xl focus:bg-white focus:border-sky-500 outline-none transition">
+                            <button type="button" onclick="clearPasienInput()" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600">
+                                <i class="fa-solid fa-circle-xmark"></i>
+                            </button>
+                        </div>
+                        <button type="button" onclick="lookupPasienVoucher()" class="px-5 py-3 bg-shanaya-blue hover:bg-sky-600 text-white text-sm font-bold rounded-xl shadow-sm transition">
+                            Cek Voucher
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Hasil Pencarian & Tombol Klaim Pasien -->
+                <div id="pasien-result-box" class="rounded-2xl border-2 border-dashed border-slate-200 p-6 text-center bg-slate-50/60 transition-all">
+                    <i class="fa-solid fa-mobile-screen-button text-3xl text-slate-300 mb-2"></i>
+                    <p class="text-sm font-medium text-slate-500">Masukkan kode voucher dari pesan WhatsApp Anda untuk melihat rincian tindakan & melakukan klaim.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 2: HALAMAN ADMIN & KASIR (TERLINDUNGI PASSWORD)       -->
+        <!-- ========================================================= -->
+        <section id="tab-admin" class="tab-content">
+            
+            <!-- 1. FORM LOGIN ADMIN -->
+            <div id="admin-login-box" class="max-w-md mx-auto my-4 bg-white rounded-2xl shadow-md border border-slate-200 p-6 sm:p-8">
+                <div class="text-center mb-6">
+                    <div class="w-14 h-14 rounded-2xl bg-sky-50 text-shanaya-blue flex items-center justify-center mx-auto mb-3 border border-sky-100 shadow-xs">
+                        <i class="fa-solid fa-user-shield text-2xl"></i>
+                    </div>
+                    <h2 class="text-xl font-display font-bold text-slate-900">Login Admin Klinik</h2>
+                </div>
+
+                <form id="admin-login-form" onsubmit="handleAdminLogin(event)" class="space-y-4">
+                    <div>
+                        <label for="admin-password-input" class="block text-xs font-bold text-slate-700 mb-1.5">Password Admin</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i class="fa-solid fa-key text-sm"></i>
+                            </span>
+                            <input type="password" id="admin-password-input" placeholder="Masukkan password..." required
+                                class="w-full pl-10 pr-10 py-3 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none transition">
+                            <button type="button" onclick="togglePasswordVisibility()" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600">
+                                <i id="password-eye-icon" class="fa-regular fa-eye text-sm"></i>
+                            </button>
+                        </div>
+                        <p id="admin-login-error" class="hidden text-xs font-semibold text-red-600 mt-1.5">
+                            <i class="fa-solid fa-circle-exclamation mr-1"></i> Password salah! Silakan coba kembali.
+                        </p>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 bg-shanaya-blue hover:bg-sky-600 text-white text-sm font-bold rounded-xl shadow-md transition active:scale-[0.99] flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-unlock-keyhole"></i>
+                        <span>Masuk ke Halaman Admin</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- 2. PANEL DASHBOARD ADMIN (Tampil setelah login berhasil) -->
+            <div id="admin-dashboard-panel" class="hidden space-y-5">
+                
+                <!-- Bar Navigasi Admin & Tombol Keluar -->
+                <div class="no-print bg-white rounded-2xl border border-slate-200 p-3.5 sm:px-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-xs">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-200 shrink-0">
+                            <i class="fa-solid fa-user-tie"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h2 class="text-sm font-bold text-slate-900">Panel Admin & Kasir</h2>
+                                <span id="db-status-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                                    <span>Mode Lokal</span>
+                                </span>
+                            </div>
+                            <p class="text-[11px] text-slate-500">Input Voucher, Cetak 15×7 cm, Validasi Kasir & Sinkronisasi Supabase</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <!-- Sub-tab switcher -->
+                        <div class="flex bg-slate-100 p-1 rounded-xl overflow-x-auto">
+                            <button type="button" onclick="switchAdminSubTab('input')" id="subtab-btn-input" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-xs transition flex items-center gap-1.5 shrink-0">
+                                <i class="fa-solid fa-plus-circle text-shanaya-blue"></i>
+                                <span>Input Voucher</span>
+                            </button>
+                            <button type="button" onclick="switchAdminSubTab('cetak')" id="subtab-btn-cetak" class="px-3 py-1.5 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5 shrink-0">
+                                <i class="fa-solid fa-print text-sky-600"></i>
+                                <span>Cetak & Kirim WA</span>
+                            </button>
+                            <button type="button" onclick="switchAdminSubTab('kasir')" id="subtab-btn-kasir" class="px-3 py-1.5 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5 shrink-0">
+                                <i class="fa-solid fa-cash-register text-emerald-600"></i>
+                                <span>Validasi Kasir</span>
+                                <span id="badge-claim-count" class="px-1.5 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-800 rounded-full">0</span>
+                            </button>
+                            <button type="button" onclick="switchAdminSubTab('riwayat')" id="subtab-btn-riwayat" class="px-3 py-1.5 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5 shrink-0">
+                                <i class="fa-solid fa-database text-indigo-600"></i>
+                                <span>Data Voucher</span>
+                            </button>
+                        </div>
+
+                        <!-- Tombol Pengaturan (Supabase, WA Admin & Password) & Logout -->
+                        <button type="button" onclick="openAdminSettingsModal()" class="px-3 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition flex items-center gap-1.5" title="Pengaturan Supabase, WA Admin & Password">
+                            <i class="fa-solid fa-gear"></i>
+                            <span class="hidden sm:inline">Pengaturan</span>
+                        </button>
+                        <button type="button" onclick="logoutAdmin()" class="px-3.5 py-2 text-xs font-bold bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-xl transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                            <span>Keluar</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SUB-TAB ADMIN 1: INPUT VOUCHER BARU -->
+                <div id="admin-subtab-input" class="max-w-2xl mx-auto">
+                    <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-7">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-5">
+                            <div>
+                                <h3 class="text-base sm:text-lg font-display font-bold text-slate-900">Input Data Voucher Tindakan</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Admin hanya menginput jenis tindakan, harga voucher, harga diskon, dan tanggal berlaku.</p>
+                            </div>
+                            <button type="button" onclick="generateNewVoucherNumber(true)" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-xl transition-colors" title="Generate Nomor Baru">
+                                <i class="fa-solid fa-arrows-rotate"></i>
+                                <span>Nomor Baru</span>
+                            </button>
+                        </div>
+
+                        <form id="voucher-form" class="space-y-4">
+                            <!-- Nomor Voucher Otomatis -->
+                            <div class="bg-sky-50/80 p-3.5 rounded-xl border border-sky-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div>
+                                    <label class="block text-[11px] font-bold uppercase tracking-wider text-sky-700">Nomor Voucher Berurutan (Otomatis)</label>
+                                    <div class="flex items-center gap-2 mt-0.5">
+                                        <span id="display-voucher-code" class="font-mono text-lg sm:text-xl font-extrabold text-slate-900 tracking-wider">SHN-0001</span>
+                                        <span class="px-2 py-0.5 text-[10px] font-bold bg-sky-600 text-white rounded-md">URUT OTOMATIS</span>
+                                    </div>
+                                </div>
+                                <button type="button" onclick="copyVoucherCode()" class="self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-white border border-sky-200 hover:bg-sky-50 text-sky-800 rounded-lg shadow-xs transition">
+                                    <i class="fa-regular fa-copy"></i>
+                                    <span>Salin Kode</span>
+                                </button>
+                            </div>
+
+                            <!-- Jenis Promo / Tindakan (Ketik Manual) -->
+                            <div>
+                                <label for="input-tindakan" class="block text-xs font-semibold text-slate-700 mb-1.5">Jenis Promo / Tindakan <span class="text-red-500">*</span></label>
+                                <input type="text" id="input-tindakan" required placeholder="Ketik jenis promo atau tindakan (Contoh: Promo Scaling Gigi / Pemeriksaan Umum)..."
+                                    class="w-full px-3 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none transition">
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <!-- Harga Voucher -->
+                                <div>
+                                    <label for="input-harga-voucher" class="block text-xs font-semibold text-slate-700 mb-1.5">Harga Voucher (Normal) <span class="text-red-500">*</span></label>
+                                    <div class="relative">
+                                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-xs font-bold">Rp</span>
+                                        <input type="number" id="input-harga-voucher" min="0" step="1000" value="150000" placeholder="Contoh: 150000" required
+                                            class="w-full pl-9 pr-3 py-2.5 text-sm font-semibold text-slate-800 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none transition">
+                                    </div>
+                                </div>
+
+                                <!-- Harga Diskon -->
+                                <div>
+                                    <label for="input-harga-diskon" class="block text-xs font-semibold text-slate-700 mb-1.5">Harga Diskon (Bayar) <span class="text-red-500">*</span></label>
+                                    <div class="relative">
+                                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-emerald-600 text-xs font-bold">Rp</span>
+                                        <input type="number" id="input-harga-diskon" min="0" step="1000" value="75000" placeholder="Contoh: 75000 (atau 0 jika Gratis)" required
+                                            class="w-full pl-9 pr-3 py-2.5 text-sm font-bold text-emerald-700 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Tanggal Berlaku -->
+                            <div>
+                                <label for="input-expired" class="block text-xs font-semibold text-slate-700 mb-1.5">Tanggal Berlaku Hingga <span class="text-red-500">*</span></label>
+                                <input type="date" id="input-expired" required
+                                    class="w-full px-3 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 outline-none transition">
+                            </div>
+
+                            <!-- Tombol Simpan & Terbitkan -->
+                            <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-3">
+                                <button type="submit" class="flex-1 min-w-[200px] inline-flex items-center justify-center gap-2 px-5 py-3 bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold rounded-xl shadow-md hover:shadow-lg transition-all active:scale-[0.99]">
+                                    <i class="fa-solid fa-paper-plane text-sky-400"></i>
+                                    <span>Simpan & Lanjut ke Cetak / WA</span>
+                                </button>
+                                <button type="button" onclick="resetForm()" class="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold rounded-xl transition">
+                                    Reset
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- SUB-TAB ADMIN 2: LIVE PREVIEW, CETAK (15x7 CM) & KIRIM WA -->
+                <div id="admin-subtab-cetak" class="hidden max-w-2xl mx-auto flex flex-col items-center">
+                    
+                    <!-- Pilih Voucher dari Database untuk Dicetak -->
+                    <div class="no-print w-full bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div class="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                            <i class="fa-solid fa-ruler-horizontal text-shanaya-blue"></i>
+                            <span>Ukuran Fisik: <strong class="text-sky-700">15 cm × 7 cm</strong></span>
+                        </div>
+                        <div class="flex items-center gap-2 w-full sm:w-auto">
+                            <label for="admin-select-voucher" class="text-xs font-semibold text-slate-500 shrink-0">Pilih Voucher:</label>
+                            <select id="admin-select-voucher" onchange="loadSelectedVoucherToPreview(this.value)" class="w-full sm:w-60 px-2.5 py-1.5 text-xs font-bold bg-slate-50 border border-slate-300 rounded-lg focus:border-sky-500 outline-none">
+                                <option value="CURRENT">-- Voucher Terbaru --</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Wrapper Responsif agar Voucher 15x7cm selalu tampil utuh & proporsional di semua layar -->
+                    <div id="voucher-preview-stage" class="w-full bg-slate-100/90 border border-slate-200 rounded-2xl p-3 sm:p-5 flex items-center justify-center overflow-hidden">
+                        <div id="voucher-scale-box" class="flex items-center justify-center transition-transform duration-150 origin-center shrink-0">
+                            <!-- WRAPPER VOUCHER 15x7 CM (AREA PRINT & PDF) -->
+                            <div id="print-area-wrapper" class="shadow-lg rounded-[12px] bg-white p-0 shrink-0">
+                                <div id="voucher-card" class="voucher-physical select-none">
+                                    
+                                    <!-- Dekorasi Latar Biru Halus -->
+                                    <div class="absolute -top-12 -left-12 w-36 h-36 rounded-full bg-sky-400/10 pointer-events-none"></div>
+                                    <div class="absolute -bottom-14 left-1/3 w-44 h-44 rounded-full bg-[#0091D5]/10 pointer-events-none"></div>
+
+                                    <!-- BAGIAN KIRI VOUCHER (10.6 cm): Logo, Identitas Pasien, Tindakan & Manfaat -->
+                                    <div class="flex-1 flex flex-col justify-between p-3.5 pr-3 relative z-10 min-w-0">
+                                        
+                                        <!-- Header: Logo Klinik Utama Shanaya (Tidak Diubah Sedikitpun) & Badge -->
+                                        <div class="flex items-center justify-between gap-2 border-b border-sky-200/80 pb-2">
+                                            <div id="voucher-logo-slot" class="h-[40px] flex items-center shrink-0"></div>
+                                            <div class="text-right shrink-0">
+                                                <span class="inline-block px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#0091D5] to-sky-600 text-white text-[8px] font-extrabold tracking-wider uppercase shadow-xs">
+                                                    VOUCHER TINDAKAN
+                                                </span>
+                                                <p class="text-[7px] text-sky-800/80 font-medium mt-0.5">Layanan Kesehatan Terpadu</p>
+                                            </div>
+                                        </div>
+
+                                        <!-- Tengah: Info Jenis Tindakan, Harga Voucher & Harga Diskon -->
+                                        <div class="my-auto py-1 space-y-1.5">
+                                            <div class="flex items-center justify-between gap-2 bg-white/95 border border-sky-100 rounded-lg px-2.5 py-1.5 shadow-xs">
+                                                <div class="min-w-0 flex-1">
+                                                    <span class="block text-[7px] uppercase tracking-wider text-sky-600 font-bold leading-none">Jenis Tindakan Medis</span>
+                                                    <span id="prev-tindakan" class="block text-[10.5px] font-extrabold text-slate-900 truncate mt-0.5">Pemeriksaan Dokter Umum & Cek Tensi</span>
+                                                </div>
+                                                <div id="prev-pasien-badge" class="hidden text-right shrink-0 border-l border-sky-100 pl-2.5 max-w-[38%]">
+                                                    <span class="block text-[7px] uppercase tracking-wider text-emerald-600 font-bold leading-none">Diklaim Oleh</span>
+                                                    <span id="prev-nama" class="block text-[9px] font-bold text-slate-800 truncate mt-0.5">-</span>
+                                                </div>
+                                            </div>
+
+                                            <div class="bg-gradient-to-r from-[#0091D5] via-sky-600 to-blue-700 text-white rounded-lg px-2.5 py-1.5 shadow-xs flex items-center justify-between gap-2">
+                                                <div class="min-w-0">
+                                                    <span class="block text-[7px] uppercase tracking-wider text-sky-100 font-semibold leading-none">Harga Voucher</span>
+                                                    <span id="prev-harga-voucher" class="block text-[10px] font-bold text-sky-100 line-through mt-0.5">Rp 150.000</span>
+                                                </div>
+                                                <div class="shrink-0 bg-white text-sky-900 px-2.5 py-1 rounded-md text-right shadow-xs">
+                                                    <span class="block text-[6.5px] uppercase font-bold text-emerald-600 leading-none">Harga Diskon</span>
+                                                    <span id="prev-harga-diskon" class="block text-[10.5px] font-extrabold text-blue-900 leading-tight mt-0.5">Rp 75.000</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Footer Kiri: Masa Berlaku & Syarat -->
+                                        <div class="flex items-center justify-between gap-2 text-[7.5px] text-slate-600 pt-1 border-t border-sky-200/70">
+                                            <p class="truncate flex-1 italic text-slate-500">
+                                                Lakukan klaim voucher sebelum validasi di kasir.
+                                            </p>
+                                            <div class="shrink-0 font-bold text-sky-900 bg-sky-100 px-2 py-0.5 rounded">
+                                                BERLAKU S/D: <span id="prev-expired" class="text-red-600">31 Des 2026</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- GARIS SOBEKAN VERTIKAL -->
+                                    <div class="perforation-vertical"></div>
+
+                                    <!-- BAGIAN KANAN VOUCHER (4.4 cm): Panel Biru Gelap, QR Code & Kode Simple -->
+                                    <div class="w-[4.4cm] shrink-0 bg-gradient-to-b from-[#0077B6] via-[#023E8A] to-[#0F172A] text-white p-2.5 flex flex-col items-center justify-between text-center relative z-10">
+                                        
+                                        <div class="w-full">
+                                            <span class="inline-block px-2 py-0.5 rounded bg-white/15 text-sky-100 text-[7px] font-bold uppercase tracking-widest">
+                                                KODE VALIDASI
+                                            </span>
+                                        </div>
+
+                                        <!-- QR Code Putih Bersih -->
+                                        <div class="bg-white p-1.5 rounded-lg shadow-md my-auto">
+                                            <div id="voucher-qrcode" class="w-[66px] h-[66px] flex items-center justify-center"></div>
+                                        </div>
+
+                                        <!-- Nomor Voucher Simple -->
+                                        <div class="w-full space-y-1">
+                                            <div class="bg-white/10 border border-white/20 rounded-md py-1 px-1.5">
+                                                <span id="prev-kode" class="block font-mono text-[11px] font-extrabold text-white tracking-wider">
+                                                    SHN-0001
+                                                </span>
+                                            </div>
+                                            <div class="flex items-center justify-center gap-1 text-[6.5px] text-sky-200 font-semibold">
+                                                <i class="fa-solid fa-circle-check text-emerald-400"></i>
+                                                <span>TERVERIFIKASI SISTEM</span>
+                                            </div>
+                                            <span id="prev-created" class="block text-[6px] text-sky-300/80">
+                                                Terbit: 10/12/2026
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Aksi: Cetak 15x7cm, Export PDF, Kirim Langsung ke WhatsApp -->
+                    <div class="no-print w-full mt-4 space-y-2.5 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button type="button" onclick="printVoucher()" class="flex items-center justify-center gap-2 px-4 py-3 bg-slate-50 hover:bg-sky-50 text-slate-800 border border-sky-200 text-xs sm:text-sm font-bold rounded-xl shadow-xs transition active:scale-[0.98]">
+                                <i class="fa-solid fa-print text-sky-600"></i>
+                                <span>Cetak (15×7 cm)</span>
+                            </button>
+                            <button type="button" onclick="exportVoucherPDF(false)" class="flex items-center justify-center gap-2 px-4 py-3 bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition active:scale-[0.98]">
+                                <i class="fa-solid fa-file-pdf"></i>
+                                <span>Export PDF</span>
+                            </button>
+                        </div>
+
+                        <button type="button" onclick="sendPDFToWhatsApp()" class="w-full flex items-center justify-center gap-2.5 px-4 py-3.5 bg-[#25D366] hover:bg-[#1ebe5d] text-white text-sm font-extrabold rounded-xl shadow-md hover:shadow-lg transition-all active:scale-[0.99]">
+                            <i class="fa-brands fa-whatsapp text-lg"></i>
+                            <span>Export PDF & Kirim Langsung ke WhatsApp Pasien</span>
+                        </button>
+                        <p class="text-[11px] text-center text-slate-500">
+                            File PDF (15×7 cm) akan terunduh dan chat WhatsApp pasien terbuka agar pasien dapat melakukan <strong>Claim Voucher</strong>.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- SUB-TAB ADMIN 3: VALIDASI KASIR -->
+                <div id="admin-subtab-kasir" class="hidden max-w-2xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7">
+                    <div class="text-center mb-6">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-3 border border-emerald-100">
+                            <i class="fa-solid fa-cash-register text-xl"></i>
+                        </div>
+                        <h3 class="text-lg sm:text-xl font-display font-bold text-slate-900">Kasir — Validasi Akhir Voucher</h3>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">Verifikasi kode voucher yang sudah <strong>diklaim pasien</strong> sebelum memproses tindakan medis di klinik.</p>
+                    </div>
+
+                    <!-- Input Pencarian / Scan Kasir -->
+                    <div class="mb-6">
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <div class="relative flex-1">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                    <i class="fa-solid fa-qrcode"></i>
+                                </span>
+                                <input type="text" id="validate-input" oninput="handleAutoValidateInput(this.value)" placeholder="Scan atau ketik kode voucher pasien (SHN-0001)..."
+                                    class="w-full pl-10 pr-10 py-3 font-mono text-sm font-bold uppercase bg-slate-50 border-2 border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none transition">
+                                <button type="button" onclick="clearValidationInput()" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
+                                    <i class="fa-solid fa-circle-xmark"></i>
+                                </button>
+                            </div>
+                            <button type="button" onclick="triggerManualValidation()" class="px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-sm transition">
+                                Periksa Kode
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Hasil Validasi Kasir -->
+                    <div id="validation-result-box" class="rounded-2xl border-2 border-dashed border-slate-200 p-6 text-center bg-slate-50/50 transition-all">
+                        <i class="fa-solid fa-shield-halved text-3xl text-slate-300 mb-2"></i>
+                        <p class="text-sm font-medium text-slate-500">Menunggu input kode voucher pasien untuk validasi kasir...</p>
+                    </div>
+
+                    <!-- Antrean Voucher Siap Validasi Kasir -->
+                    <div class="mt-6 pt-5 border-t border-slate-100">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Antrean Voucher Sudah Diklaim Pasien</h4>
+                            <span class="text-[11px] text-slate-400">Klik kode untuk validasi cepat</span>
+                        </div>
+                        <div id="kasir-claimed-queue" class="space-y-2">
+                            <!-- Diisi otomatis via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SUB-TAB ADMIN 4: DATA & RIWAYAT VOUCHER -->
+                <div id="admin-subtab-riwayat" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-4 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-base sm:text-lg font-display font-bold text-slate-900">Monitoring Status Voucher (PRD)</h3>
+                            <p class="text-xs text-slate-500">Pantau status voucher: <strong>Diterbitkan Admin</strong> &rarr; <strong>Diklaim Pasien</strong> &rarr; <strong>Tervalidasi Kasir</strong>.</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="search-history" oninput="renderVoucherHistory()" placeholder="Cari nama / kode..."
+                                class="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:border-sky-500 outline-none w-44 sm:w-56">
+                            <button type="button" onclick="syncFromDatabase(true)" class="px-3 py-2 text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-xl transition" title="Sinkronkan ulang dari Supabase">
+                                <i class="fa-solid fa-cloud-arrow-down mr-1"></i> Sync
+                            </button>
+                            <button type="button" onclick="seedDemoData()" class="px-3 py-2 text-xs font-semibold bg-sky-50 text-sky-700 hover:bg-sky-100 rounded-xl transition">
+                                + Contoh Data
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tabel / List Responsif -->
+                    <div id="history-list-container" class="divide-y divide-slate-100">
+                        <!-- Diisi otomatis via JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal Pengaturan Admin (Koneksi Supabase, Nomor WA Admin & Ubah Password) -->
+    <div id="change-pwd-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-slate-900">Pengaturan Sistem & Supabase</h3>
+                <button type="button" onclick="closeAdminSettingsModal()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="saveAdminSettings(event)" class="space-y-4">
+                <!-- Konfigurasi Supabase -->
+                <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
+                            <i class="fa-solid fa-database text-emerald-600"></i>
+                            <span>Koneksi Database Supabase</span>
+                        </span>
+                        <span id="modal-sb-status" class="text-[10px] font-bold px-2 py-0.5 rounded bg-white text-slate-600 border border-emerald-200">Belum Terhubung</span>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Supabase Project URL</label>
+                        <input type="url" id="setting-sb-url" placeholder="https://xxxxxxxxxxxx.supabase.co"
+                            class="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg focus:border-emerald-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Supabase Anon Public Key</label>
+                        <input type="text" id="setting-sb-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                            class="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg focus:border-emerald-500 outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor WhatsApp Admin (Penerima Klaim Pasien)</label>
+                    <input type="tel" id="setting-admin-wa" required placeholder="Contoh: 085222313233"
+                        class="w-full px-3 py-2.5 text-sm font-semibold border border-slate-300 rounded-xl focus:border-sky-500 outline-none">
+                </div>
+
+                <div class="pt-2 border-t border-slate-100">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Password Baru Admin <span class="text-slate-400 font-normal">(Opsional)</span></label>
+                    <input type="password" id="new-admin-pwd" minlength="4" placeholder="Kosongkan jika tidak diubah..."
+                        class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-sky-500 outline-none">
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeAdminSettingsModal()" class="px-4 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl">Batal</button>
+                    <button type="submit" class="px-4 py-2 text-xs font-bold bg-shanaya-blue hover:bg-sky-600 text-white rounded-xl">Simpan & Hubungkan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="no-print bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <span>&copy; 2026 <strong>Klinik Utama Shanaya Purwakarta</strong>. Sistem Voucher Tindakan Terintegrasi.</span>
+            <span>Format Cetak Standar: <strong>15 cm × 7 cm (Landscape)</strong></span>
+        </div>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- JAVASCRIPT LOGIC (SUPABASE + REALTIME + LOCAL FALLBACK)   -->
+    <!-- ========================================================= -->
+    <script>
+        // =========================================================
+        // KONFIGURASI SUPABASE (Isi langsung di sini sebelum deploy
+        // atau masukkan melalui menu Pengaturan Admin di aplikasi)
+        // =========================================================
+        const DEFAULT_SUPABASE_URL = ""; // Contoh: "https://xyzcompany.supabase.co"
+        const DEFAULT_SUPABASE_ANON_KEY = ""; // Contoh: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+
+        // 1. Vektor Logo Klinik Utama Shanaya Purwakarta (Identik tanpa perubahan elemen)
+        const SHANAYA_LOGO_SVG = `
+            <svg viewBox="0 0 880 350" class="h-full w-auto max-w-full" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo Klinik Utama Shanaya Purwakarta">
+                <g transform="translate(10, 5)">
+                    <path d="M132 118 H178 V164 H224 V210 H178 V256 H132 V210 H86 V164 H132 Z" fill="#FF0000"/>
+                    <circle cx="80" cy="68" r="22" fill="#0091D5"/>
+                    <path d="M122 0 C130 24, 134 42, 135 55 C195 52, 240 96, 250 156 C225 114, 185 92, 145 94 C118 95, 96 106, 80 124 C106 88, 122 45, 122 0 Z" fill="#0091D5"/>
+                    <circle cx="91" cy="316" r="22" fill="#70B89C"/>
+                    <path d="M76 130 C52 172, 54 224, 86 258 C98 270, 112 278, 126 283 C80 274, 34 282, 0 306 C20 282, 36 266, 46 256 C22 212, 32 162, 76 130 Z" fill="#70B89C"/>
+                    <circle cx="298" cy="196" r="22" fill="#BED600"/>
+                    <path d="M254 166 C264 218, 236 268, 184 284 C168 289, 152 290, 138 288 C184 306, 238 298, 272 260 C294 265, 316 268, 340 264 C304 246, 274 212, 254 166 Z" fill="#BED600"/>
+                </g>
+                <g transform="translate(362, 136)" fill="#050505" font-family="'Inter', 'Arial', sans-serif">
+                    <text x="0" y="0" font-size="63" font-weight="600" letter-spacing="1.5">KLINIK UTAMA</text>
+                    <text x="0" y="78" font-size="78" font-weight="800" letter-spacing="1">SHANAYA</text>
+                    <text x="3" y="135" font-size="45" font-weight="500" letter-spacing="2">PURWAKARTA</text>
+                </g>
+            </svg>
+        `;
+
+        function injectLogos() {
+            const headerSlot = document.getElementById('header-logo-container');
+            const voucherSlot = document.getElementById('voucher-logo-slot');
+            if (headerSlot) headerSlot.innerHTML = SHANAYA_LOGO_SVG;
+            if (voucherSlot) voucherSlot.innerHTML = SHANAYA_LOGO_SVG;
+        }
+
+        // State Aplikasi & Supabase
+        let supabaseUrl = localStorage.getItem('shanaya_sb_url') || DEFAULT_SUPABASE_URL;
+        let supabaseAnonKey = localStorage.getItem('shanaya_sb_key') || DEFAULT_SUPABASE_ANON_KEY;
+        let supabaseClient = null;
+        let realtimeChannel = null;
+
+        let vouchers = JSON.parse(localStorage.getItem('shanaya_vouchers_v3')) || [];
+        let currentVoucherCode = '';
+        let qrInstance = null;
+        let adminPassword = localStorage.getItem('shanaya_admin_pwd') || 'shanaya2026';
+        let adminWhatsappNumber = localStorage.getItem('shanaya_admin_wa') || '085222313233';
+        let isAdminAuthenticated = false;
+        let pendingAdminSubTab = 'input';
+        let selectedPreviewVoucher = null;
+        let logoTapCount = 0;
+        let logoTapTimer = null;
+
+        // Mapping Data Supabase <-> Format Aplikasi
+        function mapDbRowToVoucher(row) {
+            return {
+                code: row.code,
+                nama: row.nama || '',
+                nik: row.nik || '',
+                alamat: row.alamat || '',
+                wa: row.wa || '',
+                tindakan: row.tindakan || '',
+                hargaVoucher: Number(row.harga_voucher) || 0,
+                hargaDiskon: Number(row.harga_diskon) || 0,
+                expired: row.expired || '',
+                status: row.status || 'DITERBITKAN',
+                createdAt: row.created_at_text || new Date().toLocaleDateString('id-ID'),
+                claimedAt: row.claimed_at || null,
+                usedAt: row.used_at || null
+            };
+        }
+
+        function mapVoucherToDbRow(v) {
+            return {
+                code: v.code,
+                nama: v.nama || '',
+                nik: v.nik || '',
+                alamat: v.alamat || '',
+                wa: v.wa || '',
+                tindakan: v.tindakan,
+                harga_voucher: Number(v.hargaVoucher) || 0,
+                harga_diskon: Number(v.hargaDiskon) || 0,
+                expired: v.expired,
+                status: v.status,
+                created_at_text: v.createdAt,
+                claimed_at: v.claimedAt,
+                used_at: v.usedAt
+            };
+        }
+
+        // Inisialisasi Koneksi Supabase & Realtime Subscription
+        async function initSupabaseConnection(notify = false) {
+            const badge = document.getElementById('db-status-badge');
+            const modalBadge = document.getElementById('modal-sb-status');
+
+            if (!supabaseUrl || !supabaseAnonKey || typeof window.supabase === 'undefined') {
+                supabaseClient = null;
+                if (badge) {
+                    badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200';
+                    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span><span>Mode Lokal</span>`;
+                }
+                if (modalBadge) {
+                    modalBadge.textContent = 'Mode Lokal';
+                    modalBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-white text-slate-600 border border-slate-200';
+                }
+                return false;
+            }
+
+            try {
+                supabaseClient = window.supabase.createClient(supabaseUrl, supabaseAnonKey);
+                await syncFromDatabase(notify);
+
+                if (realtimeChannel) {
+                    supabaseClient.removeChannel(realtimeChannel);
+                }
+                realtimeChannel = supabaseClient
+                    .channel('shanaya-vouchers-realtime')
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'vouchers' }, () => {
+                        syncFromDatabase(false);
+                    })
+                    .subscribe();
+
+                if (badge) {
+                    badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span><span>Supabase Cloud</span>`;
+                }
+                if (modalBadge) {
+                    modalBadge.textContent = 'Terhubung Cloud';
+                    modalBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-600 text-white';
+                }
+                return true;
+            } catch (err) {
+                console.error('Supabase init error:', err);
+                supabaseClient = null;
+                if (notify) showToast('Gagal terhubung ke Supabase. Menggunakan penyimpanan lokal.', 'error');
+                return false;
+            }
+        }
+
+        async function syncFromDatabase(notify = false) {
+            if (!supabaseClient) return;
+            try {
+                const { data, error } = await supabaseClient
+                    .from('vouchers')
+                    .select('*')
+                    .order('id', { ascending: false });
+
+                if (error) throw error;
+                if (Array.isArray(data)) {
+                    vouchers = data.map(mapDbRowToVoucher);
+                    localStorage.setItem('shanaya_vouchers_v3', JSON.stringify(vouchers));
+                    updateBadgeCount();
+                    renderKasirClaimedQueue();
+                    renderVoucherHistory();
+                    if (!document.getElementById('input-tindakan').value.trim()) {
+                        generateNewVoucherNumber(false);
+                    }
+                    if (notify) showToast(`Sinkronisasi Supabase berhasil (${vouchers.length} data).`, 'success');
+                }
+            } catch (err) {
+                console.error('Sync Supabase error:', err);
+                if (notify) showToast('Gagal sinkronisasi data dari Supabase.', 'error');
+            }
+        }
+
+        async function upsertVoucherToCloud(voucherObj) {
+            localStorage.setItem('shanaya_vouchers_v3', JSON.stringify(vouchers));
+            if (!supabaseClient) return;
+            try {
+                const { error } = await supabaseClient
+                    .from('vouchers')
+                    .upsert(mapVoucherToDbRow(voucherObj), { onConflict: 'code' });
+                if (error) throw error;
+            } catch (err) {
+                console.error('Upsert Supabase error:', err);
+                showToast('Tersimpan lokal, namun gagal sinkron ke Supabase.', 'error');
+            }
+        }
+
+        async function deleteVoucherFromCloud(code) {
+            localStorage.setItem('shanaya_vouchers_v3', JSON.stringify(vouchers));
+            if (!supabaseClient) return;
+            try {
+                await supabaseClient.from('vouchers').delete().eq('code', code);
+            } catch (err) {
+                console.error('Delete Supabase error:', err);
+            }
+        }
+
+        // Akses tersembunyi ke Halaman Admin: klik logo 3x berturut-turut atau tekan Alt + A
+        function handleSecretLogoTap() {
+            logoTapCount++;
+            clearTimeout(logoTapTimer);
+            if (logoTapCount >= 3) {
+                logoTapCount = 0;
+                revealAndOpenAdmin();
+                return;
+            }
+            logoTapTimer = setTimeout(() => {
+                logoTapCount = 0;
+            }, 900);
+        }
+
+        function revealAndOpenAdmin() {
+            const adminBtn = document.getElementById('tab-btn-admin');
+            if (adminBtn) adminBtn.classList.remove('hidden');
+            switchTab('admin');
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.altKey && (e.key === 'a' || e.key === 'A')) {
+                e.preventDefault();
+                revealAndOpenAdmin();
+            }
+        });
+
+        // Inisialisasi saat halaman dimuat
+        document.addEventListener('DOMContentLoaded', async () => {
+            injectLogos();
+            setDefaultDates();
+            generateNewVoucherNumber(false);
+            updateLivePreview();
+            updateBadgeCount();
+            renderKasirClaimedQueue();
+
+            // Hubungkan ke Supabase jika tersedia
+            await initSupabaseConnection(false);
+
+            // Cek parameter URL ?code=SHN-0001 jika pasien klik tautan langsung
+            const urlParams = new URLSearchParams(window.location.search);
+            const codeParam = urlParams.get('code');
+            if (codeParam) {
+                document.getElementById('pasien-claim-input').value = codeParam.toUpperCase();
+                lookupPasienVoucher();
+            }
+
+            ['input-tindakan', 'input-harga-voucher', 'input-harga-diskon', 'input-expired']
+                .forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.addEventListener('input', updateLivePreview);
+                });
+
+            document.getElementById('voucher-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const saved = await saveCurrentVoucher();
+                if (saved) {
+                    goToAdminPrint(saved.code);
+                }
+            });
+        });
+
+        function formatRupiah(angka) {
+            const num = Number(angka) || 0;
+            if (num === 0) return 'GRATIS (Rp 0)';
+            return 'Rp ' + num.toLocaleString('id-ID');
+        }
+
+        function setDefaultDates() {
+            const today = new Date();
+            const nextMonth = new Date(today);
+            nextMonth.setDate(today.getDate() + 30);
+            const yyyy = nextMonth.getFullYear();
+            const mm = String(nextMonth.getMonth() + 1).padStart(2, '0');
+            const dd = String(nextMonth.getDate()).padStart(2, '0');
+            document.getElementById('input-expired').value = `${yyyy}-${mm}-${dd}`;
+        }
+
+        // Generate Nomor Voucher Otomatis Berurutan (Format: SHN-0001, SHN-0002, dst.)
+        function generateNewVoucherNumber(notify = false) {
+            let maxSeq = 0;
+
+            vouchers.forEach(v => {
+                const match = (v.code || '').match(/^SHN-(\d+)$/);
+                if (match) {
+                    const num = parseInt(match[1], 10);
+                    if (num > maxSeq) maxSeq = num;
+                }
+            });
+
+            const savedSeq = parseInt(localStorage.getItem('shanaya_last_seq') || '0', 10);
+            if (savedSeq > maxSeq) maxSeq = savedSeq;
+
+            const nextSeq = maxSeq + 1;
+            const code = `SHN-${String(nextSeq).padStart(4, '0')}`;
+
+            currentVoucherCode = code;
+            document.getElementById('display-voucher-code').textContent = code;
+            updateLivePreview();
+            if (notify) {
+                showToast(`Nomor voucher berikutnya: ${code}`, 'info');
+            }
+        }
+
+        function copyVoucherCode() {
+            const tempInput = document.createElement('input');
+            tempInput.value = currentVoucherCode;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast(`Kode ${currentVoucherCode} disalin ke clipboard!`, 'success');
+        }
+
+        function updateLivePreview() {
+            const tindakanInput = document.getElementById('input-tindakan').value.trim();
+            const tindakan = tindakanInput || 'Promo / Tindakan Medis';
+            const hargaVoucher = document.getElementById('input-harga-voucher').value;
+            const hargaDiskon = document.getElementById('input-harga-diskon').value;
+            const expiredRaw = document.getElementById('input-expired').value;
+
+            document.getElementById('prev-tindakan').textContent = tindakan;
+            document.getElementById('prev-harga-voucher').textContent = formatRupiah(hargaVoucher);
+            document.getElementById('prev-harga-diskon').textContent = formatRupiah(hargaDiskon);
+            document.getElementById('prev-kode').textContent = currentVoucherCode;
+            document.getElementById('prev-pasien-badge').classList.add('hidden');
+
+            const now = new Date();
+            document.getElementById('prev-created').textContent = `Terbit: ${now.toLocaleDateString('id-ID')}`;
+            document.getElementById('prev-expired').textContent = formatTanggalIndo(expiredRaw);
+
+            renderQRCode(currentVoucherCode);
+        }
+
+        function renderQRCode(text) {
+            const qrContainer = document.getElementById('voucher-qrcode');
+            if (!qrContainer) return;
+            qrContainer.innerHTML = '';
+            qrInstance = new QRCode(qrContainer, {
+                text: `SHANAYA-VOUCHER:${text}`,
+                width: 66,
+                height: 66,
+                colorDark: "#0F172A",
+                colorLight: "#FFFFFF",
+                correctLevel: QRCode.CorrectLevel.M
+            });
+        }
+
+        function formatTanggalIndo(dateStr) {
+            if (!dateStr) return '-';
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
+            return `${parseInt(parts[2], 10)} ${months[parseInt(parts[1], 10) - 1]} ${parts[0]}`;
+        }
+
+        // Simpan Voucher ke Database Lokal & Supabase
+        async function saveCurrentVoucher(silent = false) {
+            const tindakan = document.getElementById('input-tindakan').value.trim();
+            const hargaVoucher = Number(document.getElementById('input-harga-voucher').value) || 0;
+            const hargaDiskon = Number(document.getElementById('input-harga-diskon').value) || 0;
+            const expired = document.getElementById('input-expired').value;
+
+            if (!tindakan || !expired) {
+                showToast('Mohon ketik Jenis Promo / Tindakan dan Tanggal Berlaku.', 'error');
+                return null;
+            }
+
+            const voucherData = {
+                code: currentVoucherCode,
+                nama: '',
+                nik: '',
+                alamat: '',
+                wa: '',
+                tindakan: tindakan,
+                hargaVoucher: hargaVoucher,
+                hargaDiskon: hargaDiskon,
+                expired: expired,
+                status: 'DITERBITKAN',
+                createdAt: new Date().toLocaleDateString('id-ID'),
+                claimedAt: null,
+                usedAt: null
+            };
+
+            const existingIdx = vouchers.findIndex(v => v.code === voucherData.code);
+            if (existingIdx > -1) {
+                vouchers[existingIdx] = voucherData;
+            } else {
+                vouchers.unshift(voucherData);
+            }
+
+            const seqMatch = voucherData.code.match(/^SHN-(\d+)$/);
+            if (seqMatch) {
+                localStorage.setItem('shanaya_last_seq', parseInt(seqMatch[1], 10).toString());
+            }
+
+            await upsertVoucherToCloud(voucherData);
+            updateBadgeCount();
+            renderKasirClaimedQueue();
+
+            if (!silent) {
+                showToast(`Voucher ${voucherData.code} diterbitkan! Siap dicetak & dikirim ke pasien.`, 'success');
+                document.getElementById('input-tindakan').value = '';
+                generateNewVoucherNumber(false);
+            }
+            return voucherData;
+        }
+
+        function resetForm() {
+            document.getElementById('input-tindakan').value = '';
+            document.getElementById('input-harga-voucher').value = '150000';
+            document.getElementById('input-harga-diskon').value = '75000';
+            setDefaultDates();
+            generateNewVoucherNumber(false);
+            showToast('Formulir direset dengan nomor urut berikutnya.', 'info');
+        }
+
+        function printVoucher() {
+            showToast('Menyiapkan cetakan ukuran 15 × 7 cm...', 'info');
+            setTimeout(() => {
+                window.print();
+            }, 300);
+        }
+
+        async function exportVoucherPDF(silent = false) {
+            const element = document.getElementById('voucher-card');
+            const scaleBox = document.getElementById('voucher-scale-box');
+            const prevTransform = scaleBox ? scaleBox.style.transform : '';
+            if (scaleBox) scaleBox.style.transform = 'scale(1)';
+
+            const activeCode = selectedPreviewVoucher ? selectedPreviewVoucher.code : currentVoucherCode;
+            const filename = `Voucher_${activeCode}_Klinik_Shanaya.pdf`;
+
+            const opt = {
+                margin: 0,
+                filename: filename,
+                image: { type: 'jpeg', quality: 1.0 },
+                html2canvas: { scale: 3, useCORS: true, logging: false },
+                jsPDF: { unit: 'cm', format: [15, 7], orientation: 'landscape' }
+            };
+
+            if (!silent) showToast('Sedang membuat file PDF (15 × 7 cm)...', 'info');
+
+            try {
+                await html2pdf().set(opt).from(element).save();
+                if (scaleBox) scaleBox.style.transform = prevTransform;
+                if (!silent) showToast(`PDF berhasil diunduh: ${filename}`, 'success');
+                return filename;
+            } catch (err) {
+                if (scaleBox) scaleBox.style.transform = prevTransform;
+                console.error(err);
+                showToast('Gagal mengekspor PDF. Silakan coba lagi.', 'error');
+                return null;
+            }
+        }
+
+        async function sendPDFToWhatsApp() {
+            const activeData = selectedPreviewVoucher || {
+                code: currentVoucherCode,
+                nama: '',
+                wa: '',
+                tindakan: document.getElementById('prev-tindakan').textContent,
+                hargaVoucher: Number(document.getElementById('input-harga-voucher').value) || 0,
+                hargaDiskon: Number(document.getElementById('input-harga-diskon').value) || 0,
+                expired: document.getElementById('input-expired').value
+            };
+
+            const filename = await exportVoucherPDF(true);
+            if (!filename) return;
+
+            const expText = formatTanggalIndo(activeData.expired);
+            const sapaan = activeData.nama ? `Halo *${activeData.nama}*,` : `Halo Sahabat Sehat Shanaya,`;
+            const appBaseUrl = window.location.origin + window.location.pathname;
+            const claimLink = `${appBaseUrl}?code=${encodeURIComponent(activeData.code)}`;
+
+            const message = 
+`${sapaan}
+Berikut adalah *Voucher Tindakan Medis* dari *Klinik Utama Shanaya Purwakarta*:
+
+• *Kode Voucher:* ${activeData.code}
+• *Jenis Tindakan:* ${activeData.tindakan}
+• *Harga Voucher:* ${formatRupiah(activeData.hargaVoucher)}
+• *Harga Diskon:* ${formatRupiah(activeData.hargaDiskon)}
+• *Berlaku s/d:* ${expText}
+
+*Link Klaim Cepat:*
+${claimLink}
+
+_(File PDF Voucher telah diunduh: *${filename}*, silakan lampirkan pada chat ini)_
+
+*Langkah Penggunaan:*
+1. Buka link di atas atau masukkan kode *${activeData.code}* pada portal pasien untuk *Claim Voucher*.
+2. Tunjukkan bukti klaim kepada *Kasir Klinik Utama Shanaya* untuk validasi tindakan.
+
+Terima kasih & sehat selalu!`;
+
+            let phone = (activeData.wa || '').replace(/\D/g, '');
+            if (phone) {
+                if (phone.startsWith('0')) phone = '62' + phone.slice(1);
+                else if (!phone.startsWith('62')) phone = '62' + phone;
+            }
+
+            const waUrl = phone.length >= 10
+                ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
+                : `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
+
+            showToast('PDF diunduh! Membuka WhatsApp untuk memilih kontak pasien...', 'success');
+
+            setTimeout(() => {
+                window.open(waUrl, '_blank');
+            }, 600);
+        }
+
+        // =========================================================
+        // TAHAP 2 PRD: PORTAL PASIEN CLAIM VOUCHER
+        // =========================================================
+        function handlePasienLookup(val) {
+            const cleanCode = val.trim().toUpperCase();
+            if (cleanCode.length >= 6) {
+                lookupPasienVoucher();
+            } else if (cleanCode.length === 0) {
+                resetPasienBox();
+            }
+        }
+
+        function clearPasienInput() {
+            document.getElementById('pasien-claim-input').value = '';
+            resetPasienBox();
+        }
+
+        function resetPasienBox() {
+            const box = document.getElementById('pasien-result-box');
+            box.className = 'rounded-2xl border-2 border-dashed border-slate-200 p-6 text-center bg-slate-50/60 transition-all';
+            box.innerHTML = `
+                <i class="fa-solid fa-mobile-screen-button text-3xl text-slate-300 mb-2"></i>
+                <p class="text-sm font-medium text-slate-500">Masukkan kode voucher dari pesan WhatsApp Anda untuk melihat rincian tindakan & melakukan klaim.</p>
+            `;
+        }
+
+        async function lookupPasienVoucher() {
+            const raw = document.getElementById('pasien-claim-input').value.trim().toUpperCase();
+            const code = raw.replace('SHANAYA-VOUCHER:', '').trim();
+            if (!code) {
+                showToast('Silakan masukkan kode voucher Anda terlebih dahulu.', 'error');
+                return;
+            }
+
+            const box = document.getElementById('pasien-result-box');
+
+            // Ambil data terbaru langsung dari Supabase jika terhubung
+            if (supabaseClient) {
+                try {
+                    const { data } = await supabaseClient
+                        .from('vouchers')
+                        .select('*')
+                        .ilike('code', code)
+                        .maybeSingle();
+                    if (data) {
+                        const mapped = mapDbRowToVoucher(data);
+                        const idx = vouchers.findIndex(v => v.code.toUpperCase() === mapped.code.toUpperCase());
+                        if (idx > -1) vouchers[idx] = mapped;
+                        else vouchers.unshift(mapped);
+                    }
+                } catch (e) {
+                    console.warn('Supabase lookup fallback:', e);
+                }
+            }
+
+            const found = vouchers.find(v => v.code.toUpperCase() === code);
+
+            if (!found) {
+                box.className = 'rounded-2xl border-2 border-red-200 bg-red-50/70 p-6 text-center transition-all';
+                box.innerHTML = `
+                    <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-3">
+                        <i class="fa-solid fa-circle-xmark text-xl"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-red-800">Kode Voucher Tidak Ditemukan</h3>
+                    <p class="text-xs text-red-600 mt-1">Pastikan kode <span class="font-mono font-bold">${code}</span> sesuai dengan yang dikirimkan Admin klinik.</p>
+                `;
+                return;
+            }
+
+            const todayStr = new Date().toISOString().split('T')[0];
+            const isExpired = found.expired && found.expired < todayStr;
+
+            if (found.status === 'TERVALIDASI') {
+                box.className = 'rounded-2xl border-2 border-slate-300 bg-slate-100/80 p-6 text-left transition-all';
+                box.innerHTML = `
+                    <div class="flex items-center gap-3 border-b border-slate-200 pb-3 mb-3">
+                        <div class="w-10 h-10 rounded-full bg-slate-700 text-white flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-check-double"></i>
+                        </div>
+                        <div>
+                            <span class="px-2 py-0.5 text-[10px] font-bold bg-slate-700 text-white rounded uppercase">SUDAH DIGUNAKAN & TERVALIDASI</span>
+                            <h3 class="text-base font-mono font-bold text-slate-900 mt-0.5">${found.code}</h3>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-600">Voucher atas nama <strong>${found.nama}</strong> telah divalidasi oleh Kasir pada <strong>${found.usedAt || '-'}</strong>.</p>
+                `;
+                return;
+            }
+
+            if (isExpired) {
+                box.className = 'rounded-2xl border-2 border-red-200 bg-red-50/70 p-6 text-left transition-all';
+                box.innerHTML = `
+                    <h3 class="text-base font-bold text-red-800 mb-1">Masa Berlaku Voucher Habis</h3>
+                    <p class="text-xs text-red-600">Voucher <strong>${found.code}</strong> berlaku hingga <strong>${formatTanggalIndo(found.expired)}</strong>.</p>
+                `;
+                return;
+            }
+
+            if (found.status === 'DIKLAIM_PASIEN') {
+                box.className = 'rounded-2xl border-2 border-sky-400 bg-sky-50/80 p-6 text-left shadow-xs transition-all';
+                box.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-sky-200 pb-3 mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-full bg-shanaya-blue text-white flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-ticket-simple text-lg"></i>
+                            </div>
+                            <div>
+                                <span class="px-2.5 py-0.5 text-[10px] font-extrabold bg-shanaya-blue text-white rounded-full uppercase">BERHASIL DIKLAIM PASIEN</span>
+                                <h3 class="text-lg font-mono font-extrabold text-slate-900 mt-0.5">${found.code}</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl border border-sky-100 space-y-2 text-xs mb-4">
+                        <div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">Nama Pasien:</span><strong class="text-slate-900 text-right">${found.nama || '-'}</strong></div>
+                        <div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">NIK KTP:</span><strong class="font-mono text-slate-800 text-right">${found.nik || '-'}</strong></div>
+                        <div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">No. WhatsApp:</span><strong class="text-slate-800 text-right">${found.wa || '-'}</strong></div>
+                        <div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">Alamat:</span><strong class="text-slate-800 text-right">${found.alamat || '-'}</strong></div>
+                        <div class="border-t border-slate-100 my-1 pt-1 flex justify-between gap-2"><span class="text-slate-400 shrink-0">Jenis Tindakan:</span><strong class="text-slate-900 text-right">${found.tindakan}</strong></div>
+                        <div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">Harga Voucher:</span><span class="line-through text-slate-400">${formatRupiah(found.hargaVoucher)}</span></div>
+                        <div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">Harga Diskon:</span><strong class="text-emerald-700">${formatRupiah(found.hargaDiskon)}</strong></div>
+                        <div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">Waktu Klaim:</span><strong class="text-slate-700">${found.claimedAt || '-'}</strong></div>
+                    </div>
+                    <button type="button" onclick="sendClaimedVoucherToAdminWA('${found.code}')" class="w-full py-3.5 bg-[#25D366] hover:bg-[#1ebe5d] text-white text-sm font-extrabold rounded-xl shadow-md hover:shadow-lg transition-all active:scale-[0.99] flex items-center justify-center gap-2">
+                        <i class="fa-brands fa-whatsapp text-lg"></i>
+                        <span>Kirim Kode Voucher ke WhatsApp Admin</span>
+                    </button>
+                    <p class="text-[11px] text-sky-900 font-medium mt-3 text-center">
+                        <i class="fa-solid fa-circle-info mr-1 text-sky-600"></i>
+                        Kirim konfirmasi kode <strong>${found.code}</strong> ke WhatsApp Admin (<strong>${adminWhatsappNumber}</strong>) dan tunjukkan saat di klinik.
+                    </p>
+                `;
+                return;
+            }
+
+            box.className = 'rounded-2xl border-2 border-sky-300 bg-white p-5 sm:p-6 text-left shadow-sm transition-all';
+            box.innerHTML = `
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                    <div>
+                        <span class="px-2.5 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 rounded-full uppercase">VOUCHER VALID &bull; SIAP DIKLAIM</span>
+                        <h3 class="text-lg font-mono font-extrabold text-slate-900 mt-1">${found.code}</h3>
+                    </div>
+                    <span class="text-xs font-semibold text-slate-500">Berlaku s/d: ${formatTanggalIndo(found.expired)}</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200/70 mb-4">
+                    <div class="sm:col-span-3"><span class="text-slate-400 block">Jenis Tindakan Medis</span><strong class="text-sm text-slate-900">${found.tindakan}</strong></div>
+                    <div><span class="text-slate-400 block">Harga Voucher</span><span class="line-through font-semibold text-slate-500">${formatRupiah(found.hargaVoucher)}</span></div>
+                    <div class="sm:col-span-2"><span class="text-slate-400 block">Harga Diskon (Bayar)</span><strong class="text-base text-emerald-700">${formatRupiah(found.hargaDiskon)}</strong></div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap Pasien <span class="text-red-500">*</span></label>
+                        <input type="text" id="claim-patient-name" value="${found.nama || ''}" placeholder="Sesuai KTP..."
+                            class="w-full px-3 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:border-sky-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">NIK KTP Pasien (16 Digit) <span class="text-red-500">*</span></label>
+                        <input type="text" id="claim-patient-nik" maxlength="16" inputmode="numeric" oninput="this.value = this.value.replace(/\\D/g, '')" value="${found.nik || ''}" placeholder="Contoh: 321401xxxxxxxxxx"
+                            class="w-full px-3 py-2.5 text-sm font-mono bg-white border border-slate-300 rounded-xl focus:border-sky-500 outline-none">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nomor WhatsApp Pasien <span class="text-red-500">*</span></label>
+                        <input type="tel" id="claim-patient-wa" value="${found.wa || ''}" placeholder="Contoh: 081234567890"
+                            class="w-full px-3 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:border-sky-500 outline-none">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Alamat Lengkap Pasien <span class="text-red-500">*</span></label>
+                        <textarea id="claim-patient-alamat" rows="2" placeholder="Masukkan alamat lengkap (Kp./Jl., RT/RW, Desa/Kelurahan, Kecamatan)..."
+                            class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:border-sky-500 outline-none">${found.alamat || ''}</textarea>
+                    </div>
+                </div>
+                <button type="button" onclick="confirmPatientClaim('${found.code}')" class="w-full py-3.5 bg-shanaya-blue hover:bg-sky-600 text-white text-sm font-extrabold rounded-xl shadow-md transition active:scale-[0.99] flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-hand-pointer"></i>
+                    <span>Konfirmasi Claim Voucher Sekarang</span>
+                </button>
+            `;
+        }
+
+        async function confirmPatientClaim(code) {
+            const idx = vouchers.findIndex(v => v.code === code);
+            if (idx === -1) return;
+
+            const nameInput = document.getElementById('claim-patient-name');
+            const nikInput = document.getElementById('claim-patient-nik');
+            const waInput = document.getElementById('claim-patient-wa');
+            const alamatInput = document.getElementById('claim-patient-alamat');
+
+            const patientName = nameInput ? nameInput.value.trim() : (vouchers[idx].nama || 'Pasien Klinik');
+            const patientNik = nikInput ? nikInput.value.trim() : (vouchers[idx].nik || '-');
+            const patientWa = waInput ? waInput.value.trim() : (vouchers[idx].wa || '-');
+            const patientAlamat = alamatInput ? alamatInput.value.trim() : (vouchers[idx].alamat || '-');
+
+            if (nameInput && (!patientName || !patientNik || !patientWa || !patientAlamat)) {
+                showToast('Mohon lengkapi Nama, NIK KTP, Nomor WhatsApp, dan Alamat Anda.', 'error');
+                return;
+            }
+
+            if (nikInput && patientNik.length !== 16) {
+                showToast('NIK KTP harus terdiri dari 16 digit angka.', 'error');
+                nikInput.focus();
+                return;
+            }
+
+            vouchers[idx].nama = patientName;
+            vouchers[idx].nik = patientNik;
+            vouchers[idx].wa = patientWa;
+            vouchers[idx].alamat = patientAlamat;
+            vouchers[idx].status = 'DIKLAIM_PASIEN';
+            vouchers[idx].claimedAt = new Date().toLocaleString('id-ID');
+
+            await upsertVoucherToCloud(vouchers[idx]);
+            updateBadgeCount();
+            renderKasirClaimedQueue();
+            await lookupPasienVoucher();
+            showToast(`Voucher ${code} berhasil diklaim atas nama ${patientName}!`, 'success');
+        }
+
+        function sendClaimedVoucherToAdminWA(code) {
+            const found = vouchers.find(v => v.code === code);
+            if (!found) return;
+
+            let rawPhone = (adminWhatsappNumber || '085222313233').replace(/\D/g, '');
+            if (rawPhone.startsWith('0')) {
+                rawPhone = '62' + rawPhone.slice(1);
+            } else if (!rawPhone.startsWith('62')) {
+                rawPhone = '62' + rawPhone;
+            }
+
+            const message =
+`Halo Admin *Klinik Utama Shanaya Purwakarta*,
+Saya telah melakukan *Klaim Voucher Tindakan* dengan detail berikut:
+
+• *Kode Voucher:* ${found.code}
+• *Nama Pasien:* ${found.nama || '-'}
+• *NIK KTP:* ${found.nik || '-'}
+• *No. WhatsApp:* ${found.wa || '-'}
+• *Alamat:* ${found.alamat || '-'}
+• *Jenis Tindakan:* ${found.tindakan}
+• *Harga Diskon:* ${formatRupiah(found.hargaDiskon)}
+• *Berlaku s/d:* ${formatTanggalIndo(found.expired)}
+
+Mohon konfirmasi untuk jadwal tindakan di klinik. Terima kasih!`;
+
+            const waUrl = `https://wa.me/${rawPhone}?text=${encodeURIComponent(message)}`;
+            showToast(`Membuka WhatsApp Admin (${adminWhatsappNumber})...`, 'success');
+            window.open(waUrl, '_blank');
+        }
+
+        // Pengaturan Admin (Supabase, Nomor WA Admin & Password)
+        function openAdminSettingsModal() {
+            document.getElementById('setting-sb-url').value = supabaseUrl;
+            document.getElementById('setting-sb-key').value = supabaseAnonKey;
+            document.getElementById('setting-admin-wa').value = adminWhatsappNumber;
+            document.getElementById('new-admin-pwd').value = '';
+            document.getElementById('change-pwd-modal').classList.remove('hidden');
+        }
+
+        function closeAdminSettingsModal() {
+            document.getElementById('change-pwd-modal').classList.add('hidden');
+        }
+
+        async function saveAdminSettings(e) {
+            e.preventDefault();
+            const newSbUrl = document.getElementById('setting-sb-url').value.trim();
+            const newSbKey = document.getElementById('setting-sb-key').value.trim();
+            const newWa = document.getElementById('setting-admin-wa').value.trim();
+            const newPwd = document.getElementById('new-admin-pwd').value.trim();
+
+            if (!newWa) {
+                showToast('Nomor WhatsApp Admin tidak boleh kosong.', 'error');
+                return;
+            }
+
+            supabaseUrl = newSbUrl;
+            supabaseAnonKey = newSbKey;
+            localStorage.setItem('shanaya_sb_url', supabaseUrl);
+            localStorage.setItem('shanaya_sb_key', supabaseAnonKey);
+
+            adminWhatsappNumber = newWa;
+            localStorage.setItem('shanaya_admin_wa', adminWhatsappNumber);
+
+            if (newPwd.length >= 4) {
+                adminPassword = newPwd;
+                localStorage.setItem('shanaya_admin_pwd', adminPassword);
+            }
+
+            closeAdminSettingsModal();
+            const connected = await initSupabaseConnection(true);
+            if (!connected && !supabaseUrl) {
+                showToast('Pengaturan Admin & WhatsApp berhasil disimpan!', 'success');
+            }
+        }
+
+        // =========================================================
+        // TAHAP 3 PRD: VALIDASI KASIR
+        // =========================================================
+        function handleAutoValidateInput(val) {
+            const cleanCode = val.trim().toUpperCase();
+            if (cleanCode.length >= 6) {
+                runAutoValidation(cleanCode);
+            } else if (cleanCode.length === 0) {
+                resetValidationBox();
+            }
+        }
+
+        function triggerManualValidation() {
+            const val = document.getElementById('validate-input').value.trim().toUpperCase();
+            if (!val) {
+                showToast('Masukkan kode voucher terlebih dahulu.', 'error');
+                return;
+            }
+            runAutoValidation(val);
+        }
+
+        function clearValidationInput() {
+            document.getElementById('validate-input').value = '';
+            resetValidationBox();
+        }
+
+        function resetValidationBox() {
+            const box = document.getElementById('validation-result-box');
+            box.className = 'rounded-2xl border-2 border-dashed border-slate-200 p-6 text-center bg-slate-50/50 transition-all';
+            box.innerHTML = `
+                <i class="fa-solid fa-shield-halved text-3xl text-slate-300 mb-2"></i>
+                <p class="text-sm font-medium text-slate-500">Menunggu input kode voucher pasien untuk validasi kasir...</p>
+            `;
+        }
+
+        async function runAutoValidation(rawInput) {
+            const code = rawInput.replace('SHANAYA-VOUCHER:', '').trim().toUpperCase();
+            document.getElementById('validate-input').value = code;
+            const box = document.getElementById('validation-result-box');
+
+            if (supabaseClient) {
+                await syncFromDatabase(false);
+            }
+
+            const found = vouchers.find(v => v.code.toUpperCase() === code);
+
+            if (!found) {
+                box.className = 'rounded-2xl border-2 border-red-200 bg-red-50/70 p-6 text-center transition-all';
+                box.innerHTML = `
+                    <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-3">
+                        <i class="fa-solid fa-xmark text-xl"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-red-800">VOUCHER TIDAK DITEMUKAN</h3>
+                    <p class="text-xs text-red-600 mt-1">Kode <span class="font-mono font-bold">${code}</span> tidak terdaftar dalam sistem Klinik Utama Shanaya.</p>
+                `;
+                return;
+            }
+
+            const todayStr = new Date().toISOString().split('T')[0];
+            const isExpired = found.expired && found.expired < todayStr;
+
+            if (found.status === 'DITERBITKAN') {
+                box.className = 'rounded-2xl border-2 border-amber-300 bg-amber-50/80 p-6 text-left transition-all';
+                box.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 pb-3 mb-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-clock text-lg"></i>
+                            </div>
+                            <div>
+                                <span class="px-2 py-0.5 text-[10px] font-bold bg-amber-600 text-white rounded uppercase">BELUM DIKLAIM PASIEN</span>
+                                <h3 class="text-base font-mono font-bold text-slate-900 mt-0.5">${found.code}</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-xs text-amber-900 mb-3">Pasien perlu melakukan <strong>Claim Voucher</strong> terlebih dahulu di Portal Pasien sebelum divalidasi Kasir.</p>
+                    <button type="button" onclick="goToPasienClaim('${found.code}')" class="px-3.5 py-2 bg-shanaya-blue hover:bg-sky-600 text-white text-xs font-bold rounded-xl transition">
+                        Buka Portal Klaim Pasien
+                    </button>
+                `;
+                return;
+            }
+
+            if (found.status === 'TERVALIDASI') {
+                box.className = 'rounded-2xl border-2 border-slate-300 bg-slate-100/80 p-6 text-left transition-all';
+                box.innerHTML = `
+                    <div class="flex items-center gap-3 border-b border-slate-200 pb-3 mb-3">
+                        <div class="w-10 h-10 rounded-full bg-slate-700 text-white flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-check-double text-lg"></i>
+                        </div>
+                        <div>
+                            <span class="px-2 py-0.5 text-[10px] font-bold bg-slate-700 text-white rounded uppercase">SUDAH TERVALIDASI KASIR</span>
+                            <h3 class="text-base font-bold text-slate-900 mt-0.5">${found.code}</h3>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-xs text-slate-700">
+                        <div><span class="text-slate-400 block">Pasien:</span><strong>${found.nama || '-'}</strong></div>
+                        <div><span class="text-slate-400 block">Waktu Validasi:</span><strong>${found.usedAt || '-'}</strong></div>
+                        <div class="col-span-2"><span class="text-slate-400 block">Tindakan:</span><strong>${found.tindakan}</strong></div>
+                    </div>
+                `;
+                return;
+            }
+
+            if (isExpired) {
+                box.className = 'rounded-2xl border-2 border-red-200 bg-red-50/70 p-6 text-left transition-all';
+                box.innerHTML = `
+                    <div class="flex items-center gap-3 border-b border-red-200 pb-3 mb-3">
+                        <div class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-calendar-xmark text-lg"></i>
+                        </div>
+                        <div>
+                            <span class="px-2 py-0.5 text-[10px] font-bold bg-red-600 text-white rounded uppercase">KADALUARSA</span>
+                            <h3 class="text-base font-bold text-slate-900 mt-0.5">${found.code}</h3>
+                        </div>
+                    </div>
+                    <p class="text-xs text-red-700">Masa berlaku voucher atas nama <strong>${found.nama}</strong> telah berakhir pada <strong>${formatTanggalIndo(found.expired)}</strong>.</p>
+                `;
+                return;
+            }
+
+            box.className = 'rounded-2xl border-2 border-emerald-400 bg-emerald-50/70 p-6 text-left shadow-sm transition-all';
+            box.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200 pb-3 mb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+                            <i class="fa-solid fa-check text-xl"></i>
+                        </div>
+                        <div>
+                            <span class="px-2.5 py-0.5 text-[10px] font-extrabold bg-emerald-600 text-white rounded-full uppercase tracking-wider">SUDAH DIKLAIM PASIEN &bull; SIAP VALIDASI</span>
+                            <h3 class="text-lg font-mono font-extrabold text-slate-900 mt-0.5">${found.code}</h3>
+                        </div>
+                    </div>
+                    <button type="button" onclick="redeemVoucher('${found.code}')" class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-stamp text-emerald-400"></i>
+                        <span>Validasi Kasir Sekarang</span>
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-white/80 p-3.5 rounded-xl border border-emerald-100">
+                    <div>
+                        <span class="text-slate-400 block">Nama Pasien</span>
+                        <strong class="text-sm text-slate-900">${found.nama || '-'}</strong>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block">NIK KTP Pasien</span>
+                        <strong class="font-mono text-slate-800">${found.nik || '-'}</strong>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block">No. WhatsApp & Waktu Klaim</span>
+                        <strong class="text-slate-800">${found.wa || '-'} (${found.claimedAt || '-'})</strong>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block">Jenis Tindakan</span>
+                        <strong class="text-slate-800">${found.tindakan}</strong>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <span class="text-slate-400 block">Alamat Pasien</span>
+                        <strong class="text-slate-800">${found.alamat || '-'}</strong>
+                    </div>
+                    <div class="sm:col-span-2 pt-1 border-t border-emerald-100">
+                        <span class="text-slate-400 block">Harga Voucher &rarr; Harga Diskon</span>
+                        <span class="line-through text-slate-400">${formatRupiah(found.hargaVoucher)}</span> &rarr; <strong class="text-emerald-700">${formatRupiah(found.hargaDiskon)}</strong>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function redeemVoucher(code) {
+            const idx = vouchers.findIndex(v => v.code === code);
+            if (idx === -1) return;
+            vouchers[idx].status = 'TERVALIDASI';
+            vouchers[idx].usedAt = new Date().toLocaleString('id-ID');
+
+            await upsertVoucherToCloud(vouchers[idx]);
+            updateBadgeCount();
+            renderKasirClaimedQueue();
+            await runAutoValidation(code);
+            renderVoucherHistory();
+            showToast(`Voucher ${code} resmi TERVALIDASI oleh Kasir!`, 'success');
+        }
+
+        function renderKasirClaimedQueue() {
+            const queueContainer = document.getElementById('kasir-claimed-queue');
+            if (!queueContainer) return;
+
+            const claimed = vouchers.filter(v => v.status === 'DIKLAIM_PASIEN');
+            if (claimed.length === 0) {
+                queueContainer.innerHTML = `
+                    <p class="text-xs text-slate-400 italic bg-slate-50 border border-slate-200/70 rounded-xl p-3 text-center">
+                        Belum ada voucher yang menunggu validasi Kasir.
+                    </p>
+                `;
+                return;
+            }
+
+            queueContainer.innerHTML = claimed.map(v => `
+                <div onclick="runAutoValidation('${v.code}')" class="cursor-pointer flex items-center justify-between gap-3 p-3 rounded-xl bg-sky-50/70 hover:bg-sky-100/80 border border-sky-200 transition">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-mono text-xs font-extrabold text-sky-800">${v.code}</span>
+                            <span class="text-xs font-bold text-slate-900">${v.nama || 'Pasien'}</span>
+                        </div>
+                        <p class="text-[11px] text-slate-600 mt-0.5">NIK: <span class="font-mono">${v.nik || '-'}</span> &bull; WA: ${v.wa || '-'}</p>
+                        <p class="text-[11px] text-slate-500">${v.tindakan} &bull; Diskon: ${formatRupiah(v.hargaDiskon)}</p>
+                    </div>
+                    <span class="px-2.5 py-1 text-[11px] font-bold bg-emerald-600 text-white rounded-lg shrink-0">Validasi</span>
+                </div>
+            `).join('');
+        }
+
+        // 12. Render Riwayat / Data Voucher (Admin Monitoring)
+        function renderVoucherHistory() {
+            const container = document.getElementById('history-list-container');
+            const query = (document.getElementById('search-history')?.value || '').toLowerCase();
+
+            const filtered = vouchers.filter(v =>
+                (v.nama || '').toLowerCase().includes(query) ||
+                (v.nik || '').toLowerCase().includes(query) ||
+                v.code.toLowerCase().includes(query) ||
+                v.tindakan.toLowerCase().includes(query)
+            );
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="p-10 text-center">
+                        <i class="fa-regular fa-folder-open text-3xl text-slate-300 mb-2"></i>
+                        <p class="text-sm font-medium text-slate-500">Belum ada data voucher yang tersimpan.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(v => {
+                let badgeClass = 'bg-amber-100 text-amber-800 border-amber-200';
+                let statusLabel = '1. DITERBITKAN ADMIN';
+                if (v.status === 'DIKLAIM_PASIEN') {
+                    badgeClass = 'bg-sky-100 text-sky-800 border-sky-200';
+                    statusLabel = '2. DIKLAIM PASIEN';
+                } else if (v.status === 'TERVALIDASI') {
+                    badgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-200';
+                    statusLabel = '3. TERVALIDASI KASIR';
+                }
+
+                const pasienInfo = v.nama ? `${v.nama} • NIK: ${v.nik || '-'} • WA: ${v.wa || '-'}` : 'Belum diklaim pasien';
+
+                return `
+                    <div class="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/80 transition">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-mono text-xs font-extrabold text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-200">${v.code}</span>
+                                <span class="px-2 py-0.5 text-[10px] font-bold rounded-full border ${badgeClass}">${statusLabel}</span>
+                                <span class="text-[11px] text-slate-400">Berlaku s/d: ${formatTanggalIndo(v.expired)}</span>
+                            </div>
+                            <h4 class="text-sm font-bold text-slate-900">${v.tindakan}</h4>
+                            <p class="text-xs text-slate-600">
+                                Harga: <span class="line-through text-slate-400">${formatRupiah(v.hargaVoucher)}</span> &rarr;
+                                <strong class="text-emerald-700">${formatRupiah(v.hargaDiskon)}</strong>
+                                <span class="mx-1.5 text-slate-300">|</span>
+                                <span class="text-slate-500">${pasienInfo}</span>
+                            </p>
+                            ${v.alamat ? `<p class="text-[11px] text-slate-400"><i class="fa-solid fa-location-dot mr-1"></i>${v.alamat}</p>` : ''}
+                        </div>
+                        <div class="flex items-center gap-2 self-start sm:self-center">
+                            <button type="button" onclick="goToAdminPrint('${v.code}')" class="px-3 py-1.5 text-xs font-semibold bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 rounded-lg transition">
+                                Cetak / Kirim WA
+                            </button>
+                            <button type="button" onclick="deleteVoucher('${v.code}')" class="p-1.5 text-slate-400 hover:text-red-600 rounded-lg transition" title="Hapus">
+                                <i class="fa-regular fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function deleteVoucher(code) {
+            vouchers = vouchers.filter(v => v.code !== code);
+            await deleteVoucherFromCloud(code);
+            updateBadgeCount();
+            renderKasirClaimedQueue();
+            renderVoucherHistory();
+            showToast(`Voucher ${code} dihapus.`, 'info');
+        }
+
+        function goToAdminPrint(code = null) {
+            pendingAdminSubTab = 'cetak';
+            if (code) {
+                const found = vouchers.find(v => v.code === code);
+                if (found) selectedPreviewVoucher = found;
+            }
+            switchTab('admin');
+            if (isAdminAuthenticated) {
+                switchAdminSubTab('cetak');
+                if (code) {
+                    const sel = document.getElementById('admin-select-voucher');
+                    if (sel) sel.value = code;
+                    loadSelectedVoucherToPreview(code);
+                }
+            }
+        }
+
+        function goToPasienClaim(code) {
+            switchTab('pasien');
+            document.getElementById('pasien-claim-input').value = code;
+            lookupPasienVoucher();
+        }
+
+        function refreshAdminVoucherDropdown() {
+            const select = document.getElementById('admin-select-voucher');
+            if (!select) return;
+            const currentVal = select.value;
+            select.innerHTML = `<option value="CURRENT">-- Input Form Terbaru (${currentVoucherCode}) --</option>` +
+                vouchers.map(v => `<option value="${v.code}">${v.code} - ${v.tindakan} (${v.status})</option>`).join('');
+            if ([...select.options].some(opt => opt.value === currentVal)) {
+                select.value = currentVal;
+            }
+        }
+
+        function loadSelectedVoucherToPreview(code) {
+            if (code === 'CURRENT' || !code) {
+                selectedPreviewVoucher = null;
+                updateLivePreview();
+                return;
+            }
+            const found = vouchers.find(v => v.code === code);
+            if (!found) return;
+            selectedPreviewVoucher = found;
+
+            document.getElementById('prev-tindakan').textContent = found.tindakan;
+            document.getElementById('prev-harga-voucher').textContent = formatRupiah(found.hargaVoucher);
+            document.getElementById('prev-harga-diskon').textContent = formatRupiah(found.hargaDiskon);
+            document.getElementById('prev-kode').textContent = found.code;
+            document.getElementById('prev-created').textContent = `Terbit: ${found.createdAt}`;
+            document.getElementById('prev-expired').textContent = formatTanggalIndo(found.expired);
+
+            const pasienBadge = document.getElementById('prev-pasien-badge');
+            if (found.nama) {
+                pasienBadge.classList.remove('hidden');
+                document.getElementById('prev-nama').textContent = found.nama;
+            } else {
+                pasienBadge.classList.add('hidden');
+            }
+
+            renderQRCode(found.code);
+        }
+
+        // 13. Navigasi Tab Utama & Halaman Admin Ber-Password
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-slate-900', 'shadow-xs');
+                btn.classList.add('text-slate-600');
+            });
+
+            const targetSection = document.getElementById(`tab-${tabName}`);
+            const targetBtn = document.getElementById(`tab-btn-${tabName}`);
+            if (targetSection) targetSection.classList.add('active');
+            if (targetBtn) {
+                targetBtn.classList.add('bg-white', 'text-slate-900', 'shadow-xs');
+                targetBtn.classList.remove('text-slate-600');
+            }
+
+            if (tabName === 'admin') {
+                updateAdminViewState();
+                if (!isAdminAuthenticated) {
+                    setTimeout(() => document.getElementById('admin-password-input')?.focus(), 100);
+                } else {
+                    switchAdminSubTab(pendingAdminSubTab);
+                }
+            }
+        }
+
+        function handleAdminLogin(e) {
+            e.preventDefault();
+            const inputPwd = document.getElementById('admin-password-input').value;
+            const errEl = document.getElementById('admin-login-error');
+
+            if (inputPwd === adminPassword) {
+                isAdminAuthenticated = true;
+                errEl.classList.add('hidden');
+                document.getElementById('admin-password-input').value = '';
+                updateAdminViewState();
+                switchAdminSubTab(pendingAdminSubTab);
+                showToast('Login Admin berhasil! Selamat bertugas.', 'success');
+            } else {
+                errEl.classList.remove('hidden');
+                showToast('Password Admin tidak sesuai.', 'error');
+            }
+        }
+
+        function updateAdminViewState() {
+            const loginBox = document.getElementById('admin-login-box');
+            const dashboardPanel = document.getElementById('admin-dashboard-panel');
+            const lockIcon = document.getElementById('admin-lock-icon');
+
+            if (isAdminAuthenticated) {
+                loginBox.classList.add('hidden');
+                dashboardPanel.classList.remove('hidden');
+                lockIcon.className = 'fa-solid fa-lock-open text-emerald-600';
+            } else {
+                loginBox.classList.remove('hidden');
+                dashboardPanel.classList.add('hidden');
+                lockIcon.className = 'fa-solid fa-lock text-amber-600';
+            }
+        }
+
+        function logoutAdmin() {
+            isAdminAuthenticated = false;
+            pendingAdminSubTab = 'input';
+            updateAdminViewState();
+            const adminBtn = document.getElementById('tab-btn-admin');
+            if (adminBtn) adminBtn.classList.add('hidden');
+            switchTab('pasien');
+            showToast('Anda telah keluar dari Halaman Admin.', 'info');
+        }
+
+        function switchAdminSubTab(subTab) {
+            pendingAdminSubTab = subTab;
+            const inputPanel = document.getElementById('admin-subtab-input');
+            const cetakPanel = document.getElementById('admin-subtab-cetak');
+            const kasirPanel = document.getElementById('admin-subtab-kasir');
+            const riwayatPanel = document.getElementById('admin-subtab-riwayat');
+            const btnInput = document.getElementById('subtab-btn-input');
+            const btnCetak = document.getElementById('subtab-btn-cetak');
+            const btnKasir = document.getElementById('subtab-btn-kasir');
+            const btnRiwayat = document.getElementById('subtab-btn-riwayat');
+
+            [inputPanel, cetakPanel, kasirPanel, riwayatPanel].forEach(p => p.classList.add('hidden'));
+            [btnInput, btnCetak, btnKasir, btnRiwayat].forEach(b => {
+                b.classList.remove('bg-white', 'text-slate-900', 'shadow-xs');
+                b.classList.add('text-slate-600');
+            });
+
+            if (subTab === 'input') {
+                inputPanel.classList.remove('hidden');
+                btnInput.classList.add('bg-white', 'text-slate-900', 'shadow-xs');
+                btnInput.classList.remove('text-slate-600');
+            } else if (subTab === 'cetak') {
+                cetakPanel.classList.remove('hidden');
+                btnCetak.classList.add('bg-white', 'text-slate-900', 'shadow-xs');
+                btnCetak.classList.remove('text-slate-600');
+                refreshAdminVoucherDropdown();
+                if (!selectedPreviewVoucher) updateLivePreview();
+                requestAnimationFrame(adjustVoucherPreviewScale);
+            } else if (subTab === 'kasir') {
+                kasirPanel.classList.remove('hidden');
+                btnKasir.classList.add('bg-white', 'text-slate-900', 'shadow-xs');
+                btnKasir.classList.remove('text-slate-600');
+                renderKasirClaimedQueue();
+            } else {
+                riwayatPanel.classList.remove('hidden');
+                btnRiwayat.classList.add('bg-white', 'text-slate-900', 'shadow-xs');
+                btnRiwayat.classList.remove('text-slate-600');
+                renderVoucherHistory();
+            }
+        }
+
+        function adjustVoucherPreviewScale() {
+            const stage = document.getElementById('voucher-preview-stage');
+            const scaleBox = document.getElementById('voucher-scale-box');
+            const card = document.getElementById('voucher-card');
+            if (!stage || !scaleBox || !card || stage.offsetParent === null) return;
+
+            scaleBox.style.transform = 'scale(1)';
+            stage.style.height = 'auto';
+
+            const availableWidth = stage.clientWidth - 28;
+            const rect = card.getBoundingClientRect();
+            const cardWidth = rect.width || card.offsetWidth || 567;
+            const cardHeight = rect.height || card.offsetHeight || 265;
+
+            if (availableWidth > 0 && availableWidth < cardWidth) {
+                const scale = Math.max(0.4, availableWidth / cardWidth);
+                scaleBox.style.transform = `scale(${scale})`;
+                stage.style.height = `${Math.ceil(cardHeight * scale) + 28}px`;
+            } else {
+                scaleBox.style.transform = 'scale(1)';
+                stage.style.height = `${Math.ceil(cardHeight) + 32}px`;
+            }
+        }
+
+        if (typeof ResizeObserver !== 'undefined') {
+            const previewObserver = new ResizeObserver(() => {
+                adjustVoucherPreviewScale();
+            });
+            window.addEventListener('load', () => {
+                const stage = document.getElementById('voucher-preview-stage');
+                if (stage) previewObserver.observe(stage);
+                adjustVoucherPreviewScale();
+            });
+        }
+
+        window.addEventListener('resize', adjustVoucherPreviewScale);
+
+        function togglePasswordVisibility() {
+            const input = document.getElementById('admin-password-input');
+            const icon = document.getElementById('password-eye-icon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fa-regular fa-eye-slash text-sm';
+            } else {
+                input.type = 'password';
+                icon.className = 'fa-regular fa-eye text-sm';
+            }
+        }
+
+        function updateBadgeCount() {
+            const badge = document.getElementById('badge-count');
+            if (badge) badge.textContent = vouchers.length;
+
+            const claimBadge = document.getElementById('badge-claim-count');
+            if (claimBadge) {
+                const claimedCount = vouchers.filter(v => v.status === 'DIKLAIM_PASIEN').length;
+                claimBadge.textContent = claimedCount;
+            }
+        }
+
+        async function seedDemoData() {
+            const expDate = document.getElementById('input-expired').value;
+            const samples = [
+                {
+                    code: 'SHN-0098',
+                    nama: '',
+                    nik: '',
+                    alamat: '',
+                    wa: '',
+                    tindakan: 'Pemeriksaan Dokter Umum & Cek Tensi',
+                    hargaVoucher: 150000,
+                    hargaDiskon: 75000,
+                    expired: expDate,
+                    status: 'DITERBITKAN',
+                    createdAt: new Date().toLocaleDateString('id-ID'),
+                    claimedAt: null,
+                    usedAt: null
+                },
+                {
+                    code: 'SHN-0099',
+                    nama: 'Dewi Lestari',
+                    nik: '3214015508950002',
+                    alamat: 'Jl. Veteran No. 45, Nagri Kaler, Kec. Purwakarta',
+                    wa: '085712345678',
+                    tindakan: 'Tindakan Poli Gigi & Scaling',
+                    hargaVoucher: 300000,
+                    hargaDiskon: 150000,
+                    expired: expDate,
+                    status: 'DIKLAIM_PASIEN',
+                    createdAt: new Date().toLocaleDateString('id-ID'),
+                    claimedAt: new Date().toLocaleString('id-ID'),
+                    usedAt: null
+                }
+            ];
+
+            for (const s of samples) {
+                if (!vouchers.some(v => v.code === s.code)) {
+                    vouchers.push(s);
+                    await upsertVoucherToCloud(s);
+                }
+            }
+            updateBadgeCount();
+            renderKasirClaimedQueue();
+            renderVoucherHistory();
+            showToast('2 data contoh berhasil ditambahkan!', 'success');
+        }
+
+        // 14. Custom Toast Notification
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-slate-900 text-white border-emerald-500',
+                error: 'bg-red-600 text-white border-red-800',
+                info: 'bg-sky-700 text-white border-sky-900'
+            };
+            const icons = {
+                success: 'fa-circle-check text-emerald-400',
+                error: 'fa-circle-exclamation text-white',
+                info: 'fa-circle-info text-sky-200'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border-l-4 text-xs font-medium ${colors[type] || colors.info} transition-all duration-300 transform translate-y-2 opacity-0`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-sm"></i><span>${message}</span>`;
+
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+    </script>
+</body>
+</html>
