@@ -19,10 +19,10 @@
     <!-- QRCode.js untuk Generate QR Validasi Otomatis -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     
-    <!-- html2pdf.js untuk Export PDF Presisi 15 x 7 cm -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- jsPDF UMD Langsung untuk Export PDF Presisi 15 x 7 cm & Thermal 30 x 50 mm (Anti-Blank) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
-    <!-- Supabase JS SDK untuk Database Cloud & Real-Time Multi-Perangkat -->
+    <!-- Supabase JS Client v2 -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <script>
@@ -1248,54 +1248,36 @@
             const yyyy = nextMonth.getFullYear();
             const mm = String(nextMonth.getMonth() + 1).padStart(2, '0');
             const dd = String(nextMonth.getDate()).padStart(2, '0');
-            document.getElementById('input-expired').value = `${yyyy}-${mm}-${dd}`;
+            const expInput = document.getElementById('input-expired');
+            if (expInput) expInput.value = `${yyyy}-${mm}-${dd}`;
         }
 
-        // 3. Generator Kode Voucher Khusus per Tindakan (Format: SHN-[PREFIX TINDAKAN]-[URUT 4 DIGIT])
+        // 3. Generate Kode Voucher Khusus per Jenis Tindakan (SHN-[PREFIX]-[0001])
         function deriveActionPrefix(tindakanText) {
             if (customActionPrefix && customActionPrefix.length >= 2) {
-                return customActionPrefix;
+                return customActionPrefix.toUpperCase();
             }
-            const clean = (tindakanText || '')
-                .toUpperCase()
-                .replace(/\b(PROMO|TINDAKAN|PAKET|VOUCHER|DAN|KE|DI|UNTUK)\b/g, ' ')
-                .replace(/[^A-Z0-9\s]/g, ' ')
-                .trim();
-
+            const clean = (tindakanText || '').replace(/[^a-zA-Z\s]/g, '').trim().toUpperCase();
             if (!clean) return 'UMU';
-
-            const words = clean.split(/\s+/).filter(Boolean);
-            if (words.length === 1) {
-                return words[0].slice(0, 3).padEnd(3, 'X');
-            }
-            if (words[0].length <= 3 && words[0].length >= 2) {
-                return words[0];
-            }
-            return words[0].slice(0, 3);
+            const words = clean.split(/\s+/).filter(w => !['DAN', 'ATAU', 'DI', 'KE', 'UNTUK', 'PROMO', 'TINDAKAN'].includes(w));
+            const targetWord = words[0] || clean.split(/\s+/)[0] || 'UMU';
+            return targetWord.slice(0, 3).padEnd(3, 'X');
         }
 
         function handleCustomPrefixInput(val) {
-            customActionPrefix = val.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
-            const inputEl = document.getElementById('input-kode-tindakan');
-            if (inputEl && inputEl.value !== customActionPrefix) {
-                inputEl.value = customActionPrefix;
-            }
+            customActionPrefix = (val || '').replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 5);
+            const el = document.getElementById('input-kode-tindakan');
+            if (el) el.value = customActionPrefix;
             generateNewVoucherNumber(false);
         }
 
         function generateNewVoucherNumber(notify = false) {
-            const tindakanVal = document.getElementById('input-tindakan')?.value || '';
+            const tindakanVal = document.getElementById('input-tindakan')?.value.trim() || '';
             const prefix = deriveActionPrefix(tindakanVal);
-
-            const prefixInputEl = document.getElementById('input-kode-tindakan');
-            if (prefixInputEl && !customActionPrefix) {
-                prefixInputEl.placeholder = `Otomatis (${prefix})`;
-            }
-
             let maxSeq = 0;
-            const regex = new RegExp(`^SHN-${prefix}-(\\d+)$`);
 
             vouchers.forEach(v => {
+                const regex = new RegExp(`^SHN-${prefix}-(\\d+)$`);
                 const match = (v.code || '').match(regex);
                 if (match) {
                     const num = parseInt(match[1], 10);
@@ -1329,20 +1311,39 @@
             showToast(`Kode ${currentVoucherCode} disalin ke clipboard!`, 'success');
         }
 
-        // 5. Update Live Preview Voucher Secara Real-Time
-        function updateLivePreview() {
-            const tindakanInput = document.getElementById('input-tindakan').value.trim();
-            const fallbackLatest = (!tindakanInput && vouchers.length > 0) ? vouchers[0] : null;
+        // 5. Update Live Preview Kartu 15x7cm & Stiker Thermal 30x50mm Secara Real-Time
+        function updateThermalScreenPreview(data) {
+            const pKode = document.getElementById('preview-thermal-kode');
+            const pTindakan = document.getElementById('preview-thermal-tindakan');
+            const pHarga = document.getElementById('preview-thermal-harga');
+            const pExp = document.getElementById('preview-thermal-expired');
+            const pQr = document.getElementById('preview-thermal-qrcode');
 
-            if (fallbackLatest && !selectedPreviewVoucher) {
-                loadSelectedVoucherToPreview(fallbackLatest.code);
-                return;
+            if (pKode) pKode.textContent = data.code;
+            if (pTindakan) pTindakan.textContent = data.tindakan || '-';
+            if (pHarga) pHarga.textContent = formatRupiah(data.hargaDiskon);
+            if (pExp) pExp.textContent = formatTanggalIndo(data.expired);
+
+            if (pQr && typeof QRCode !== 'undefined') {
+                pQr.innerHTML = '';
+                const claimUrl = `${PUBLIC_CLAIM_BASE_URL}?code=${encodeURIComponent(data.code)}`;
+                new QRCode(pQr, {
+                    text: claimUrl,
+                    width: 49,
+                    height: 49,
+                    colorDark: '#000000',
+                    colorLight: '#FFFFFF',
+                    correctLevel: QRCode.CorrectLevel.L
+                });
             }
+        }
 
+        function updateLivePreview() {
+            const tindakanInput = document.getElementById('input-tindakan')?.value.trim() || '';
             const tindakan = tindakanInput || '-';
-            const hargaVoucher = document.getElementById('input-harga-voucher').value;
-            const hargaDiskon = document.getElementById('input-harga-diskon').value;
-            const expiredRaw = document.getElementById('input-expired').value;
+            const hargaVoucher = document.getElementById('input-harga-voucher')?.value || 0;
+            const hargaDiskon = document.getElementById('input-harga-diskon')?.value || 0;
+            const expiredRaw = document.getElementById('input-expired')?.value || '';
 
             document.getElementById('prev-tindakan').textContent = tindakan;
             document.getElementById('prev-harga-voucher').textContent = formatRupiah(hargaVoucher);
@@ -1364,42 +1365,17 @@
             renderQRCode(currentVoucherCode);
         }
 
-        function updateThermalScreenPreview(data) {
-            const kodeEl = document.getElementById('preview-thermal-kode');
-            const tindakanEl = document.getElementById('preview-thermal-tindakan');
-            const hargaEl = document.getElementById('preview-thermal-harga');
-            const expEl = document.getElementById('preview-thermal-expired');
-            const qrEl = document.getElementById('preview-thermal-qrcode');
-            if (!kodeEl || !qrEl) return;
-
-            kodeEl.textContent = data.code || 'SHN-UMU-0001';
-            tindakanEl.textContent = data.tindakan || '-';
-            hargaEl.textContent = formatRupiah(data.hargaDiskon);
-            expEl.textContent = formatTanggalIndo(data.expired);
-
-            qrEl.innerHTML = '';
-            const claimUrl = `${PUBLIC_CLAIM_BASE_URL}?code=${encodeURIComponent(data.code || 'SHN-UMU-0001')}`;
-            new QRCode(qrEl, {
-                text: claimUrl,
-                width: 49,
-                height: 49,
-                colorDark: "#000000",
-                colorLight: "#FFFFFF",
-                correctLevel: QRCode.CorrectLevel.L
-            });
-        }
-
-        function renderQRCode(code) {
+        function renderQRCode(text) {
             const qrContainer = document.getElementById('voucher-qrcode');
-            if (!qrContainer) return;
+            if (!qrContainer || typeof QRCode === 'undefined') return;
             qrContainer.innerHTML = '';
-            const claimUrl = `${PUBLIC_CLAIM_BASE_URL}?code=${encodeURIComponent(code || 'SHN-UMU-0001')}`;
+            const claimUrl = `${PUBLIC_CLAIM_BASE_URL}?code=${encodeURIComponent(text)}`;
             qrInstance = new QRCode(qrContainer, {
                 text: claimUrl,
                 width: 64,
                 height: 64,
-                colorDark: "#0F172A",
-                colorLight: "#FFFFFF",
+                colorDark: '#0F172A',
+                colorLight: '#FFFFFF',
                 correctLevel: QRCode.CorrectLevel.M
             });
         }
@@ -1412,7 +1388,23 @@
             return `${parseInt(parts[2], 10)} ${months[parseInt(parts[1], 10) - 1]} ${parts[0]}`;
         }
 
-        // 7. Simpan Voucher ke Database Cloud & Lokal (Tahap 1 PRD: Admin Input)
+        function getActivePreviewVoucherData() {
+            if (selectedPreviewVoucher) return selectedPreviewVoucher;
+            const inputTindakan = document.getElementById('input-tindakan')?.value.trim();
+            const prevTindakan = document.getElementById('prev-tindakan')?.textContent.trim();
+            return {
+                code: currentVoucherCode || document.getElementById('prev-kode')?.textContent || 'SHN-UMU-0001',
+                nama: '',
+                wa: '',
+                tindakan: inputTindakan || (prevTindakan && prevTindakan !== '-' ? prevTindakan : 'Tindakan Medis'),
+                hargaVoucher: Number(document.getElementById('input-harga-voucher')?.value) || 0,
+                hargaDiskon: Number(document.getElementById('input-harga-diskon')?.value) || 0,
+                expired: document.getElementById('input-expired')?.value || '',
+                createdAt: new Date().toLocaleDateString('id-ID')
+            };
+        }
+
+        // 7. Simpan Voucher ke Database Supabase & Lokal
         async function saveCurrentVoucher(silent = false) {
             const tindakan = document.getElementById('input-tindakan').value.trim();
             const hargaVoucher = Number(document.getElementById('input-harga-voucher').value) || 0;
@@ -1422,11 +1414,6 @@
             if (!tindakan || !expired) {
                 showToast('Mohon ketik Jenis Promo / Tindakan dan Tanggal Berlaku.', 'error');
                 return null;
-            }
-
-            if (supabaseClient) {
-                await syncFromDatabase(false);
-                generateNewVoucherNumber(false);
             }
 
             const voucherData = {
@@ -1446,7 +1433,7 @@
             };
 
             const cloudOk = await upsertVoucherToCloud(voucherData);
-            if (supabaseClient && !cloudOk) {
+            if (!cloudOk && supabaseClient) {
                 return null;
             }
 
@@ -1457,7 +1444,7 @@
                 vouchers.unshift(voucherData);
             }
 
-            const seqMatch = voucherData.code.match(/^SHN-([A-Z0-9]+)-(\d+)$/);
+            const seqMatch = voucherData.code.match(/^SHN-([A-Z]+)-(\d+)$/);
             if (seqMatch) {
                 localStorage.setItem(`shanaya_seq_${seqMatch[1]}`, parseInt(seqMatch[2], 10).toString());
             }
@@ -1467,7 +1454,7 @@
             renderKasirClaimedQueue();
 
             if (!silent) {
-                showToast(`Voucher ${voucherData.code} tersimpan! Siap dicetak & dikirim ke pasien.`, 'success');
+                showToast(`Voucher ${voucherData.code} diterbitkan! Siap dicetak & dikirim ke pasien.`, 'success');
                 document.getElementById('input-tindakan').value = '';
                 customActionPrefix = '';
                 const prefixEl = document.getElementById('input-kode-tindakan');
@@ -1489,48 +1476,19 @@
             showToast('Formulir direset dengan nomor urut berikutnya.', 'info');
         }
 
-        // 8A. Cetak Fisik Kartu Voucher Presisi 15 x 7 cm
-        function printVoucher() {
-            document.documentElement.classList.remove('print-thermal-html');
-            document.body.classList.remove('print-thermal-mode');
-            const dyn = document.getElementById('dynamic-print-page-style');
-            if (dyn) dyn.remove();
-
-            showToast('Menyiapkan cetakan kartu ukuran 15 × 7 cm...', 'info');
-            setTimeout(() => {
-                window.print();
-            }, 300);
-        }
-
-        // Helper aman untuk mengambil data voucher aktif di layar preview
-        function getActivePreviewVoucherData() {
-            if (selectedPreviewVoucher) return selectedPreviewVoucher;
-            const rawTindakan = document.getElementById('input-tindakan')?.value.trim() || '';
-            const previewTindakan = document.getElementById('prev-tindakan')?.textContent.trim() || '';
-            return {
-                code: currentVoucherCode || document.getElementById('prev-kode')?.textContent || 'SHN-UMU-0001',
-                nama: '',
-                wa: '',
-                tindakan: rawTindakan || (previewTindakan !== '-' ? previewTindakan : '') || (vouchers[0]?.tindakan || '-'),
-                hargaVoucher: Number(document.getElementById('input-harga-voucher')?.value) || 0,
-                hargaDiskon: Number(document.getElementById('input-harga-diskon')?.value) || 0,
-                expired: document.getElementById('input-expired')?.value || ''
-            };
-        }
-
-        // 8A. Cetak Fisik Kartu Voucher Presisi 15 x 7 cm
+        // 8. Cetak Fisik Presisi 15 x 7 cm
         function printVoucher() {
             const activeData = getActivePreviewVoucherData();
             document.getElementById('prev-tindakan').textContent = activeData.tindakan;
-            document.getElementById('prev-harga-voucher').textContent = formatRupiah(activeData.hargaVoucher);
-            document.getElementById('prev-harga-diskon').textContent = formatRupiah(activeData.hargaDiskon);
             document.getElementById('prev-kode').textContent = activeData.code;
-            document.getElementById('prev-expired').textContent = formatTanggalIndo(activeData.expired);
 
-            document.documentElement.classList.remove('print-thermal-html');
-            document.body.classList.remove('print-thermal-mode');
-            const dyn = document.getElementById('dynamic-print-page-style');
-            if (dyn) dyn.remove();
+            let dynamicStyle = document.getElementById('dynamic-print-page-style');
+            if (!dynamicStyle) {
+                dynamicStyle = document.createElement('style');
+                dynamicStyle.id = 'dynamic-print-page-style';
+                document.head.appendChild(dynamicStyle);
+            }
+            dynamicStyle.textContent = '@media print { @page { size: 15cm 7cm landscape; margin: 0 !important; } }';
 
             showToast('Menyiapkan cetakan kartu ukuran 15 × 7 cm...', 'info');
             setTimeout(() => {
@@ -1538,33 +1496,318 @@
             }, 300);
         }
 
-        // 9. Export PDF Ukuran Presisi 15 x 7 cm (Landscape)
-        async function exportVoucherPDF(silent = false) {
-            const element = document.getElementById('voucher-card');
-            const scaleBox = document.getElementById('voucher-scale-box');
-            const prevTransform = scaleBox ? scaleBox.style.transform : '';
-            if (scaleBox) scaleBox.style.transform = 'scale(1)';
+        // 9. Export PDF Ukuran Presisi 15 x 7 cm (Landscape) via High-DPI Canvas + jsPDF (Anti-Blank)
+        async function generateQRCanvasForPDF(text, sizePx, darkColor = '#0F172A') {
+            return new Promise((resolve) => {
+                const tempDiv = document.createElement('div');
+                tempDiv.style.position = 'fixed';
+                tempDiv.style.left = '-9999px';
+                tempDiv.style.top = '0';
+                document.body.appendChild(tempDiv);
 
+                new QRCode(tempDiv, {
+                    text: text,
+                    width: sizePx,
+                    height: sizePx,
+                    colorDark: darkColor,
+                    colorLight: '#FFFFFF',
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+
+                setTimeout(() => {
+                    const qrCanvas = tempDiv.querySelector('canvas');
+                    const outCanvas = document.createElement('canvas');
+                    outCanvas.width = sizePx;
+                    outCanvas.height = sizePx;
+                    const octx = outCanvas.getContext('2d');
+                    octx.fillStyle = '#FFFFFF';
+                    octx.fillRect(0, 0, sizePx, sizePx);
+                    if (qrCanvas) {
+                        octx.drawImage(qrCanvas, 0, 0, sizePx, sizePx);
+                    } else {
+                        const qrImg = tempDiv.querySelector('img');
+                        if (qrImg) octx.drawImage(qrImg, 0, 0, sizePx, sizePx);
+                    }
+                    tempDiv.remove();
+                    resolve(outCanvas);
+                }, 60);
+            });
+        }
+
+        function drawWrappedCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 2) {
+            const words = (text || '-').split(/\s+/);
+            let line = '';
+            let linesCount = 0;
+            for (let n = 0; n < words.length; n++) {
+                const testLine = line + words[n] + ' ';
+                if (ctx.measureText(testLine).width > maxWidth && n > 0) {
+                    linesCount++;
+                    if (linesCount >= maxLines) {
+                        ctx.fillText(line.trim() + '...', x, y);
+                        return;
+                    }
+                    ctx.fillText(line.trim(), x, y);
+                    line = words[n] + ' ';
+                    y += lineHeight;
+                } else {
+                    line = testLine;
+                }
+            }
+            ctx.fillText(line.trim(), x, y);
+        }
+
+        function drawRoundedRectPath(ctx, x, y, width, height, radius) {
+            const r = Math.min(radius, width / 2, height / 2);
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + width - r, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + r);
+            ctx.lineTo(x + width, y + height - r);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+            ctx.lineTo(x + r, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+        }
+
+        function downloadDataUrlFallback(dataUrl, filename) {
+            const link = document.createElement('a');
+            link.href = dataUrl;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        async function exportVoucherPDF(silent = false) {
             const activeData = getActivePreviewVoucherData();
             const filename = `Voucher_${activeData.code}_Klinik_Shanaya.pdf`;
-
-            const opt = {
-                margin: 0,
-                filename: filename,
-                image: { type: 'jpeg', quality: 1.0 },
-                html2canvas: { scale: 3, useCORS: true, logging: false },
-                jsPDF: { unit: 'cm', format: [15, 7], orientation: 'landscape' }
-            };
-
             if (!silent) showToast('Sedang membuat file PDF (15 × 7 cm)...', 'info');
 
             try {
-                await html2pdf().set(opt).from(element).save();
-                if (scaleBox) scaleBox.style.transform = prevTransform;
+                // 300 DPI untuk 15 cm x 7 cm (1772 x 827 px)
+                const W = 1772;
+                const H = 827;
+                const splitX = 1252;
+                const canvas = document.createElement('canvas');
+                canvas.width = W;
+                canvas.height = H;
+                const ctx = canvas.getContext('2d');
+
+                // Latar kiri gradasi biru lembut
+                const leftGrad = ctx.createLinearGradient(0, 0, splitX, H);
+                leftGrad.addColorStop(0, '#FFFFFF');
+                leftGrad.addColorStop(0.6, '#F0F9FF');
+                leftGrad.addColorStop(1, '#E0F2FE');
+                ctx.fillStyle = leftGrad;
+                ctx.fillRect(0, 0, splitX, H);
+
+                // Panel kanan gradasi biru gelap
+                const rightGrad = ctx.createLinearGradient(splitX, 0, splitX, H);
+                rightGrad.addColorStop(0, '#0077B6');
+                rightGrad.addColorStop(0.55, '#023E8A');
+                rightGrad.addColorStop(1, '#0F172A');
+                ctx.fillStyle = rightGrad;
+                ctx.fillRect(splitX, 0, W - splitX, H);
+
+                // Gambar Ikon & Teks Logo Klinik Utama Shanaya secara langsung di Canvas (anti-blank)
+                ctx.save();
+                ctx.translate(48, 38);
+                // Palang Merah
+                ctx.fillStyle = '#FF0000';
+                ctx.fillRect(42, 34, 16, 46);
+                ctx.fillRect(27, 49, 46, 16);
+                // Lingkaran Figur
+                ctx.fillStyle = '#0091D5';
+                ctx.beginPath(); ctx.arc(32, 22, 8, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#70B89C';
+                ctx.beginPath(); ctx.arc(24, 92, 8, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#BED600';
+                ctx.beginPath(); ctx.arc(82, 68, 8, 0, Math.PI * 2); ctx.fill();
+
+                ctx.fillStyle = '#050505';
+                ctx.textAlign = 'left';
+                ctx.font = '600 22px Inter, Arial, sans-serif';
+                ctx.fillText('KLINIK UTAMA', 112, 42);
+                ctx.font = '800 28px Inter, Arial, sans-serif';
+                ctx.fillText('SHANAYA', 112, 72);
+                ctx.font = '500 16px Inter, Arial, sans-serif';
+                ctx.fillText('PURWAKARTA', 113, 94);
+                ctx.restore();
+
+                // Header kanan (Badge Voucher Tindakan)
+                ctx.fillStyle = '#0091D5';
+                drawRoundedRectPath(ctx, splitX - 355, 44, 310, 48, 24);
+                ctx.fill();
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = '800 22px Inter, Arial, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('VOUCHER TINDAKAN', splitX - 200, 76);
+
+                ctx.fillStyle = '#075985';
+                ctx.font = '600 20px Inter, Arial, sans-serif';
+                ctx.textAlign = 'right';
+                ctx.fillText('Layanan Kesehatan Terpadu', splitX - 48, 122);
+
+                // Garis pemisah header kiri
+                ctx.strokeStyle = '#BAE6FD';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(44, 188);
+                ctx.lineTo(splitX - 44, 188);
+                ctx.stroke();
+
+                // Kotak Jenis Tindakan Medis
+                ctx.fillStyle = '#FFFFFF';
+                ctx.strokeStyle = '#BAE6FD';
+                ctx.lineWidth = 2.5;
+                drawRoundedRectPath(ctx, 44, 218, splitX - 88, 175, 22);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.textAlign = 'left';
+                ctx.fillStyle = '#0284C7';
+                ctx.font = '800 20px Inter, Arial, sans-serif';
+                ctx.fillText('JENIS TINDAKAN MEDIS', 76, 260);
+
+                ctx.fillStyle = '#0F172A';
+                ctx.font = '800 32px Inter, Arial, sans-serif';
+                drawWrappedCanvasText(ctx, activeData.tindakan, 76, 308, splitX - 160, 40, 2);
+
+                // Kotak Harga Voucher & Harga Diskon
+                const priceGrad = ctx.createLinearGradient(44, 424, splitX - 44, 424);
+                priceGrad.addColorStop(0, '#0091D5');
+                priceGrad.addColorStop(1, '#1D4ED8');
+                ctx.fillStyle = priceGrad;
+                drawRoundedRectPath(ctx, 44, 424, splitX - 88, 175, 22);
+                ctx.fill();
+
+                ctx.fillStyle = '#E0F2FE';
+                ctx.font = '700 20px Inter, Arial, sans-serif';
+                ctx.fillText('HARGA VOUCHER', 76, 474);
+
+                const normalPriceStr = formatRupiah(activeData.hargaVoucher);
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = '700 34px Inter, Arial, sans-serif';
+                ctx.fillText(normalPriceStr, 76, 534);
+                const strikeWidth = ctx.measureText(normalPriceStr).width;
+                ctx.strokeStyle = '#FFFFFF';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(76, 522);
+                ctx.lineTo(76 + strikeWidth, 522);
+                ctx.stroke();
+
+                // Box Putih Harga Diskon
+                ctx.fillStyle = '#FFFFFF';
+                drawRoundedRectPath(ctx, splitX - 430, 448, 354, 126, 18);
+                ctx.fill();
+
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#059669';
+                ctx.font = '800 19px Inter, Arial, sans-serif';
+                ctx.fillText('HARGA DISKON', splitX - 102, 488);
+
+                ctx.fillStyle = '#1E3A8A';
+                ctx.font = '800 38px Inter, Arial, sans-serif';
+                ctx.fillText(formatRupiah(activeData.hargaDiskon), splitX - 102, 544);
+
+                // Footer Kiri
+                ctx.strokeStyle = '#BAE6FD';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(44, 646);
+                ctx.lineTo(splitX - 44, 646);
+                ctx.stroke();
+
+                ctx.textAlign = 'left';
+                ctx.fillStyle = '#475569';
+                ctx.font = '600 21px Inter, Arial, sans-serif';
+                ctx.fillText('Claim scan QR / buka: https://vouchershanaya.vercel.app/', 44, 718);
+
+                ctx.fillStyle = '#E0F2FE';
+                drawRoundedRectPath(ctx, splitX - 435, 678, 390, 58, 14);
+                ctx.fill();
+
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#DC2626';
+                ctx.font = '800 22px Inter, Arial, sans-serif';
+                ctx.fillText(`BERLAKU S/D: ${formatTanggalIndo(activeData.expired)}`, splitX - 62, 715);
+
+                // Garis Sobekan Vertikal
+                ctx.save();
+                ctx.strokeStyle = '#7DD3FC';
+                ctx.lineWidth = 5;
+                ctx.setLineDash([16, 14]);
+                ctx.beginPath();
+                ctx.moveTo(splitX, 24);
+                ctx.lineTo(splitX, H - 24);
+                ctx.stroke();
+                ctx.restore();
+
+                // Panel Kanan: Badge, QR Code, Kode Voucher
+                const rightCenterX = splitX + (W - splitX) / 2;
+                ctx.fillStyle = 'rgba(255,255,255,0.16)';
+                drawRoundedRectPath(ctx, rightCenterX - 185, 44, 370, 44, 12);
+                ctx.fill();
+
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#E0F2FE';
+                ctx.font = '800 20px Inter, Arial, sans-serif';
+                ctx.fillText('SCAN CLAIM / VALIDASI', rightCenterX, 73);
+
+                // QR Code Putih di Panel Kanan
+                const claimUrl = `${PUBLIC_CLAIM_BASE_URL}?code=${encodeURIComponent(activeData.code)}`;
+                const qrCanvas = await generateQRCanvasForPDF(claimUrl, 260, '#0F172A');
+                ctx.fillStyle = '#FFFFFF';
+                drawRoundedRectPath(ctx, rightCenterX - 150, 175, 300, 300, 24);
+                ctx.fill();
+                ctx.drawImage(qrCanvas, rightCenterX - 130, 195, 260, 260);
+
+                // Kotak Kode Khusus Tindakan
+                ctx.fillStyle = 'rgba(255,255,255,0.12)';
+                ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+                ctx.lineWidth = 2.5;
+                drawRoundedRectPath(ctx, splitX + 36, 565, (W - splitX) - 72, 74, 16);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = '800 32px monospace';
+                ctx.fillText(activeData.code, rightCenterX, 613);
+
+                ctx.fillStyle = '#BAE6FD';
+                ctx.font = '600 18px Inter, Arial, sans-serif';
+                ctx.fillText('vouchershanaya.vercel.app', rightCenterX, 680);
+
+                ctx.fillStyle = '#7DD3FC';
+                ctx.font = '500 18px Inter, Arial, sans-serif';
+                ctx.fillText(`Terbit: ${activeData.createdAt || new Date().toLocaleDateString('id-ID')}`, rightCenterX, 720);
+
+                // Border luar kartu
+                ctx.strokeStyle = '#0091D5';
+                ctx.lineWidth = 6;
+                ctx.strokeRect(3, 3, W - 6, H - 6);
+
+                const JsPDFConstructor = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+                const imgData = canvas.toDataURL('image/png');
+
+                if (JsPDFConstructor) {
+                    const pdf = new JsPDFConstructor({
+                        orientation: 'landscape',
+                        unit: 'cm',
+                        format: [15, 7]
+                    });
+                    pdf.addImage(imgData, 'PNG', 0, 0, 15, 7);
+                    pdf.save(filename);
+                } else {
+                    downloadDataUrlFallback(imgData, filename.replace('.pdf', '.png'));
+                }
+
                 if (!silent) showToast(`PDF berhasil diunduh: ${filename}`, 'success');
                 return filename;
             } catch (err) {
-                if (scaleBox) scaleBox.style.transform = prevTransform;
                 console.error(err);
                 showToast('Gagal mengekspor PDF. Silakan coba lagi.', 'error');
                 return null;
@@ -1620,40 +1863,101 @@
             }, 350);
         }
 
-        // 8C. Export PDF Stiker Thermal Ukuran 30 x 50 mm (Portrait)
+        // 8C. Export PDF Stiker Thermal Ukuran 30 x 50 mm (Portrait) via High-DPI Canvas + jsPDF (Anti-Blank)
         async function exportThermalPDF() {
             const activeData = getActivePreviewVoucherData();
-            prepareThermalContent(activeData);
-
-            const wrapper = document.getElementById('thermal-print-wrapper');
-            const labelEl = wrapper.querySelector('.thermal-label-30x50');
-            wrapper.classList.remove('hidden');
-            wrapper.style.position = 'fixed';
-            wrapper.style.left = '-9999px';
-            wrapper.style.top = '0';
-
             const filename = `Thermal_30x50mm_${activeData.code}_Shanaya.pdf`;
-            const opt = {
-                margin: 0,
-                filename: filename,
-                image: { type: 'jpeg', quality: 1.0 },
-                html2canvas: { scale: 4, useCORS: true, logging: false },
-                jsPDF: { unit: 'mm', format: [30, 50], orientation: 'portrait' }
-            };
-
             showToast('Membuat file PDF Thermal (30 × 50 mm)...', 'info');
 
             try {
-                await html2pdf().set(opt).from(labelEl).save();
+                // Resolusi tinggi 300 DPI untuk 30 mm x 50 mm (354 x 591 px)
+                const W = 354;
+                const H = 591;
+                const canvas = document.createElement('canvas');
+                canvas.width = W;
+                canvas.height = H;
+                const ctx = canvas.getContext('2d');
+
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, W, H);
+
+                ctx.fillStyle = '#000000';
+                ctx.textAlign = 'center';
+
+                // Header Klinik
+                ctx.font = '800 22px Inter, Arial, sans-serif';
+                ctx.fillText('KLINIK UTAMA SHANAYA', W / 2, 42);
+                ctx.font = '700 17px Inter, Arial, sans-serif';
+                ctx.fillText('PURWAKARTA • VOUCHER', W / 2, 66);
+
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(20, 82);
+                ctx.lineTo(W - 20, 82);
+                ctx.stroke();
+
+                // QR Code 13 x 13 mm (160 x 160 px di 300 DPI)
+                const claimUrl = `${PUBLIC_CLAIM_BASE_URL}?code=${encodeURIComponent(activeData.code)}`;
+                const qrCanvas = await generateQRCanvasForPDF(claimUrl, 160, '#000000');
+                ctx.drawImage(qrCanvas, (W - 160) / 2, 102, 160, 160);
+
+                ctx.font = '800 15px Inter, Arial, sans-serif';
+                ctx.fillText('SCAN / LINK CLAIM', W / 2, 286);
+
+                // Kotak Kode Voucher Khusus Tindakan
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 3;
+                drawRoundedRectPath(ctx, 22, 306, W - 44, 54, 10);
+                ctx.stroke();
+
+                ctx.font = '800 26px monospace';
+                ctx.fillText(activeData.code, W / 2, 342);
+
+                // Nama Tindakan & Harga Diskon
+                ctx.font = '700 20px Inter, Arial, sans-serif';
+                const tindakanShort = (activeData.tindakan || '-').slice(0, 26);
+                ctx.fillText(tindakanShort, W / 2, 396);
+
+                ctx.font = '800 25px Inter, Arial, sans-serif';
+                ctx.fillText(formatRupiah(activeData.hargaDiskon), W / 2, 434);
+
+                // Garis pemisah bawah
+                ctx.save();
+                ctx.setLineDash([6, 6]);
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(20, 464);
+                ctx.lineTo(W - 20, 464);
+                ctx.stroke();
+                ctx.restore();
+
+                // Masa Berlaku & Link Claim
+                ctx.font = '700 17px Inter, Arial, sans-serif';
+                ctx.fillText(`Exp: ${formatTanggalIndo(activeData.expired)}`, W / 2, 498);
+
+                ctx.font = '600 15px Inter, Arial, sans-serif';
+                ctx.fillText('vouchershanaya.vercel.app', W / 2, 530);
+
+                const JsPDFConstructor = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+                const imgData = canvas.toDataURL('image/png');
+
+                if (JsPDFConstructor) {
+                    const pdf = new JsPDFConstructor({
+                        orientation: 'portrait',
+                        unit: 'mm',
+                        format: [30, 50]
+                    });
+                    pdf.addImage(imgData, 'PNG', 0, 0, 30, 50);
+                    pdf.save(filename);
+                } else {
+                    downloadDataUrlFallback(imgData, filename.replace('.pdf', '.png'));
+                }
+
                 showToast(`PDF Thermal berhasil diunduh: ${filename}`, 'success');
             } catch (err) {
                 console.error(err);
                 showToast('Gagal membuat PDF Thermal. Silakan coba lagi.', 'error');
-            } finally {
-                wrapper.classList.add('hidden');
-                wrapper.style.position = '';
-                wrapper.style.left = '';
-                wrapper.style.top = '';
             }
         }
 
