@@ -113,39 +113,46 @@
            DESAIN STIKER THERMAL 30 MM x 50 MM (PORTRAIT LABEL)
            ========================================================= */
         .thermal-label-30x50 {
-            width: 30mm;
-            height: 50mm;
+            width: 28mm;
+            height: 48mm;
             background: #ffffff;
             color: #000000;
             box-sizing: border-box;
-            padding: 1.8mm;
+            padding: 1.2mm 1.5mm;
+            margin: 0 auto;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: space-between;
             text-align: center;
             font-family: 'Inter', sans-serif;
-            border: 0.3mm solid #000000;
+            overflow: hidden;
+        }
+
+        .thermal-label-30x50 img,
+        .thermal-label-30x50 canvas {
+            width: 15.5mm !important;
+            height: 15.5mm !important;
+            display: block !important;
+            margin: 0 auto !important;
         }
 
         /* =========================================================
            PENGATURAN CETAK FISIK PRESISI 15 CM X 7 CM & THERMAL 30x50 MM
            ========================================================= */
         @media print {
-            @page {
-                size: 15cm 7cm;
-                margin: 0;
+            body * {
+                visibility: hidden;
             }
-            html, body {
+
+            /* MODE CETAK KARTU VOUCHER 15 CM x 7 CM */
+            body:not(.print-thermal-mode) {
                 width: 15cm !important;
                 height: 7cm !important;
                 margin: 0 !important;
                 padding: 0 !important;
                 background: #ffffff !important;
                 overflow: hidden !important;
-            }
-            body * {
-                visibility: hidden;
             }
             body:not(.print-thermal-mode) #print-area-wrapper,
             body:not(.print-thermal-mode) #print-area-wrapper * {
@@ -179,10 +186,16 @@
             }
 
             /* MODE CETAK STIKER THERMAL 30 MM x 50 MM */
-            body.print-thermal-mode,
-            html:has(body.print-thermal-mode) {
+            html.print-thermal-html,
+            body.print-thermal-mode {
                 width: 30mm !important;
                 height: 50mm !important;
+                max-width: 30mm !important;
+                max-height: 50mm !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+                overflow: hidden !important;
             }
             body.print-thermal-mode #thermal-print-wrapper,
             body.print-thermal-mode #thermal-print-wrapper * {
@@ -190,6 +203,8 @@
             }
             body.print-thermal-mode #thermal-print-wrapper {
                 display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
                 position: fixed !important;
                 left: 0 !important;
                 top: 0 !important;
@@ -198,10 +213,11 @@
                 margin: 0 !important;
                 padding: 0 !important;
                 background: #ffffff !important;
+                box-sizing: border-box !important;
             }
             body.print-thermal-mode .thermal-label-30x50 {
-                width: 30mm !important;
-                height: 50mm !important;
+                width: 28mm !important;
+                height: 48mm !important;
                 border: none !important;
             }
 
@@ -636,23 +652,23 @@
                 <!-- AREA CETAK TERSEMBUNYI KHUSUS THERMAL 30 x 50 MM -->
                 <div id="thermal-print-wrapper" class="hidden">
                     <div class="thermal-label-30x50">
-                        <div style="width: 100%; border-bottom: 0.3mm solid #000; padding-bottom: 0.8mm;">
-                            <div style="font-size: 6.5pt; font-weight: 800; letter-spacing: 0.2px; line-height: 1.1;">KLINIK UTAMA SHANAYA</div>
-                            <div style="font-size: 5pt; font-weight: 600;">PURWAKARTA &bull; VOUCHER</div>
+                        <div style="width: 100%; border-bottom: 0.25mm solid #000; padding-bottom: 0.6mm;">
+                            <div style="font-size: 5.8pt; font-weight: 800; letter-spacing: 0.1px; line-height: 1.08;">KLINIK UTAMA SHANAYA</div>
+                            <div style="font-size: 4.5pt; font-weight: 700; line-height: 1.1; margin-top: 0.2mm;">PURWAKARTA &bull; VOUCHER</div>
                         </div>
 
-                        <div id="thermal-qrcode" style="width: 17mm; height: 17mm; display: flex; align-items: center; justify-content: center; margin: 0.5mm 0;"></div>
+                        <div id="thermal-qrcode" style="width: 15.5mm; height: 15.5mm; display: flex; align-items: center; justify-content: center; margin: 0.4mm auto;"></div>
 
-                        <div style="width: 100%; border: 0.3mm solid #000; padding: 0.7mm 0.5mm; border-radius: 1mm;">
-                            <div id="thermal-kode" style="font-family: monospace; font-size: 7.5pt; font-weight: 800; letter-spacing: 0.2px; line-height: 1.1;">SHN-UMU-0001</div>
+                        <div style="width: 100%; border: 0.28mm solid #000; padding: 0.6mm 0.4mm; border-radius: 0.8mm; box-sizing: border-box;">
+                            <div id="thermal-kode" style="font-family: monospace; font-size: 6.8pt; font-weight: 800; letter-spacing: 0px; line-height: 1.05; white-space: nowrap;">SHN-UMU-0001</div>
                         </div>
 
-                        <div style="width: 100%; line-height: 1.15;">
-                            <div id="thermal-tindakan" style="font-size: 5.5pt; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Tindakan Medis</div>
-                            <div id="thermal-harga" style="font-size: 6pt; font-weight: 800;">Rp 75.000</div>
+                        <div style="width: 100%; line-height: 1.12;">
+                            <div id="thermal-tindakan" style="font-size: 5pt; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Tindakan Medis</div>
+                            <div id="thermal-harga" style="font-size: 5.5pt; font-weight: 800; margin-top: 0.2mm;">Rp 75.000</div>
                         </div>
 
-                        <div style="width: 100%; border-top: 0.2mm dashed #000; padding-top: 0.6mm; font-size: 4.8pt; font-weight: 600;">
+                        <div style="width: 100%; border-top: 0.2mm dashed #000; padding-top: 0.5mm; font-size: 4.5pt; font-weight: 700; line-height: 1.05;">
                             Exp: <span id="thermal-expired">31 Des 2026</span>
                         </div>
                     </div>
@@ -1273,9 +1289,15 @@
         }
 
         function printVoucher() {
+            document.documentElement.classList.remove('print-thermal-html');
             document.body.classList.remove('print-thermal-mode');
-            const dynamicStyle = document.getElementById('dynamic-print-page-style');
-            if (dynamicStyle) dynamicStyle.remove();
+            let dynamicStyle = document.getElementById('dynamic-print-page-style');
+            if (!dynamicStyle) {
+                dynamicStyle = document.createElement('style');
+                dynamicStyle.id = 'dynamic-print-page-style';
+                document.head.appendChild(dynamicStyle);
+            }
+            dynamicStyle.textContent = `@media print { @page { size: 15cm 7cm; margin: 0; } }`;
 
             showToast('Menyiapkan cetakan kartu ukuran 15 × 7 cm...', 'info');
             setTimeout(() => {
@@ -1301,8 +1323,8 @@
             thermalQrEl.innerHTML = '';
             new QRCode(thermalQrEl, {
                 text: `SHANAYA-VOUCHER:${activeData.code}`,
-                width: 62,
-                height: 62,
+                width: 120,
+                height: 120,
                 colorDark: "#000000",
                 colorLight: "#FFFFFF",
                 correctLevel: QRCode.CorrectLevel.M
@@ -1314,12 +1336,14 @@
                 dynamicStyle.id = 'dynamic-print-page-style';
                 document.head.appendChild(dynamicStyle);
             }
-            dynamicStyle.textContent = `@media print { @page { size: 30mm 50mm; margin: 0; } }`;
+            dynamicStyle.textContent = `@media print { @page { size: 30mm 50mm portrait; margin: 0 !important; } }`;
 
+            document.documentElement.classList.add('print-thermal-html');
             document.body.classList.add('print-thermal-mode');
             showToast(`Menyiapkan cetakan stiker Thermal 30 × 50 mm (${activeData.code})...`, 'info');
 
             const cleanupThermal = () => {
+                document.documentElement.classList.remove('print-thermal-html');
                 document.body.classList.remove('print-thermal-mode');
                 if (dynamicStyle) dynamicStyle.remove();
                 window.removeEventListener('afterprint', cleanupThermal);
