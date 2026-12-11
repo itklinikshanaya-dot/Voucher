@@ -886,6 +886,106 @@
         </div>
     </div>
 
+    <!-- Modal Edit Data Voucher -->
+    <div id="edit-voucher-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3.5 mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-200">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Edit Data Voucher</h3>
+                        <p id="edit-voucher-code-label" class="font-mono text-xs font-extrabold text-sky-700">SHN-0001</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeEditVoucherModal()" class="text-slate-400 hover:text-slate-600">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+
+            <form onsubmit="saveEditedVoucher(event)" class="space-y-3.5">
+                <input type="hidden" id="edit-voucher-code">
+
+                <div>
+                    <label for="edit-voucher-tindakan" class="block text-xs font-semibold text-slate-700 mb-1">Jenis Promo / Tindakan <span class="text-red-500">*</span></label>
+                    <input type="text" id="edit-voucher-tindakan" required
+                        class="w-full px-3 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:border-sky-500 outline-none">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="edit-voucher-harga" class="block text-xs font-semibold text-slate-700 mb-1">Harga Voucher (Normal) <span class="text-red-500">*</span></label>
+                        <input type="number" id="edit-voucher-harga" min="0" step="1000" required
+                            class="w-full px-3 py-2.5 text-sm font-semibold bg-white border border-slate-300 rounded-xl focus:border-sky-500 outline-none">
+                    </div>
+                    <div>
+                        <label for="edit-voucher-diskon" class="block text-xs font-semibold text-slate-700 mb-1">Harga Diskon (Bayar) <span class="text-red-500">*</span></label>
+                        <input type="number" id="edit-voucher-diskon" min="0" step="1000" required
+                            class="w-full px-3 py-2.5 text-sm font-bold text-emerald-700 bg-white border border-slate-300 rounded-xl focus:border-emerald-500 outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="edit-voucher-expired" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Berlaku Hingga <span class="text-red-500">*</span></label>
+                        <input type="date" id="edit-voucher-expired" required
+                            class="w-full px-3 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:border-sky-500 outline-none">
+                    </div>
+                    <div>
+                        <label for="edit-voucher-status" class="block text-xs font-semibold text-slate-700 mb-1">Status Voucher</label>
+                        <select id="edit-voucher-status" class="w-full px-3 py-2.5 text-sm font-semibold bg-white border border-slate-300 rounded-xl focus:border-sky-500 outline-none">
+                            <option value="DITERBITKAN">1. DITERBITKAN ADMIN</option>
+                            <option value="DIKLAIM_PASIEN">2. DIKLAIM PASIEN</option>
+                            <option value="TERVALIDASI">3. TERVALIDASI KASIR</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="edit-voucher-perujuk" class="block text-xs font-semibold text-slate-700 mb-1">Perujuk / Mitra Pengirim</label>
+                    <select id="edit-voucher-perujuk" class="w-full px-3 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:border-teal-500 outline-none">
+                        <option value="">-- Umum / Tanpa Perujuk --</option>
+                    </select>
+                </div>
+
+                <div class="pt-2 border-t border-slate-100 space-y-3">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Data Pasien (Opsional / Jika Sudah Diklaim)</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="edit-voucher-nama" class="block text-xs font-semibold text-slate-700 mb-1">Nama Pasien</label>
+                            <input type="text" id="edit-voucher-nama" placeholder="Nama lengkap pasien..."
+                                class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:border-sky-500 outline-none">
+                        </div>
+                        <div>
+                            <label for="edit-voucher-nik" class="block text-xs font-semibold text-slate-700 mb-1">NIK KTP</label>
+                            <input type="text" id="edit-voucher-nik" maxlength="16" placeholder="16 digit NIK..."
+                                class="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-xl focus:border-sky-500 outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="edit-voucher-wa" class="block text-xs font-semibold text-slate-700 mb-1">Nomor WhatsApp Pasien</label>
+                        <input type="tel" id="edit-voucher-wa" placeholder="0812xxxxxxxx"
+                            class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:border-sky-500 outline-none">
+                    </div>
+                    <div>
+                        <label for="edit-voucher-alamat" class="block text-xs font-semibold text-slate-700 mb-1">Alamat Pasien</label>
+                        <textarea id="edit-voucher-alamat" rows="2" placeholder="Alamat lengkap pasien..."
+                            class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:border-sky-500 outline-none"></textarea>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeEditVoucherModal()" class="px-4 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl">Batal</button>
+                    <button type="submit" class="px-4 py-2 text-xs font-bold bg-shanaya-blue hover:bg-sky-600 text-white rounded-xl flex items-center gap-1.5">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        <span>Simpan Perubahan</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Area Cetak Thermal Tersembunyi (30 mm x 50 mm Portrait) -->
     <div id="thermal-print-wrapper" class="hidden"></div>
 
@@ -3064,6 +3164,10 @@ Mohon konfirmasi untuk jadwal tindakan di klinik. Terima kasih!`;
                             ${v.alamat ? `<p class="text-[11px] text-slate-400"><i class="fa-solid fa-location-dot mr-1"></i>${v.alamat}</p>` : ''}
                         </div>
                         <div class="flex items-center gap-2 self-start sm:self-center">
+                            <button type="button" onclick="openEditVoucherModal('${v.code}')" class="px-3 py-1.5 text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg transition inline-flex items-center gap-1" title="Edit Data Voucher">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                                <span>Edit</span>
+                            </button>
                             <button type="button" onclick="goToAdminPrint('${v.code}')" class="px-3 py-1.5 text-xs font-semibold bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 rounded-lg transition">
                                 Cetak / Kirim WA
                             </button>
@@ -3074,6 +3178,99 @@ Mohon konfirmasi untuk jadwal tindakan di klinik. Terima kasih!`;
                     </div>
                 `;
             }).join('');
+        }
+
+        function openEditVoucherModal(code) {
+            const found = vouchers.find(v => v.code === code);
+            if (!found) return;
+
+            document.getElementById('edit-voucher-code').value = found.code;
+            document.getElementById('edit-voucher-code-label').textContent = found.code;
+            document.getElementById('edit-voucher-tindakan').value = found.tindakan || '';
+            document.getElementById('edit-voucher-harga').value = found.hargaVoucher ?? 0;
+            document.getElementById('edit-voucher-diskon').value = found.hargaDiskon ?? 0;
+            document.getElementById('edit-voucher-expired').value = found.expired || '';
+            document.getElementById('edit-voucher-status').value = found.status || 'DITERBITKAN';
+            document.getElementById('edit-voucher-nama').value = found.nama || '';
+            document.getElementById('edit-voucher-nik').value = found.nik || '';
+            document.getElementById('edit-voucher-wa').value = found.wa || '';
+            document.getElementById('edit-voucher-alamat').value = found.alamat || '';
+
+            const perujukSel = document.getElementById('edit-voucher-perujuk');
+            if (perujukSel) {
+                perujukSel.innerHTML = `<option value="">-- Umum / Tanpa Perujuk --</option>` +
+                    perujukList.map(p => `<option value="${p.nama}">${p.nama} (${p.kategori})</option>`).join('');
+                if (found.perujuk && ![...perujukSel.options].some(opt => opt.value === found.perujuk)) {
+                    perujukSel.innerHTML += `<option value="${found.perujuk}">${found.perujuk}</option>`;
+                }
+                perujukSel.value = found.perujuk || '';
+            }
+
+            document.getElementById('edit-voucher-modal').classList.remove('hidden');
+        }
+
+        function closeEditVoucherModal() {
+            document.getElementById('edit-voucher-modal').classList.add('hidden');
+        }
+
+        async function saveEditedVoucher(e) {
+            e.preventDefault();
+            const code = document.getElementById('edit-voucher-code').value;
+            const idx = vouchers.findIndex(v => v.code === code);
+            if (idx === -1) return;
+
+            const tindakan = document.getElementById('edit-voucher-tindakan').value.trim();
+            const hargaVoucher = Number(document.getElementById('edit-voucher-harga').value) || 0;
+            const hargaDiskon = Number(document.getElementById('edit-voucher-diskon').value) || 0;
+            const expired = document.getElementById('edit-voucher-expired').value;
+            const status = document.getElementById('edit-voucher-status').value;
+            const perujuk = document.getElementById('edit-voucher-perujuk').value;
+            const nama = document.getElementById('edit-voucher-nama').value.trim();
+            const nik = document.getElementById('edit-voucher-nik').value.trim();
+            const wa = document.getElementById('edit-voucher-wa').value.trim();
+            const alamat = document.getElementById('edit-voucher-alamat').value.trim();
+
+            if (!tindakan || !expired) {
+                showToast('Jenis tindakan dan tanggal berlaku wajib diisi.', 'error');
+                return;
+            }
+
+            const prevStatus = vouchers[idx].status;
+            vouchers[idx] = {
+                ...vouchers[idx],
+                tindakan,
+                hargaVoucher,
+                hargaDiskon,
+                expired,
+                status,
+                perujuk,
+                nama,
+                nik,
+                wa,
+                alamat,
+                claimedAt: (status === 'DIKLAIM_PASIEN' && !vouchers[idx].claimedAt)
+                    ? new Date().toLocaleString('id-ID')
+                    : (status === 'DITERBITKAN' ? null : vouchers[idx].claimedAt),
+                usedAt: (status === 'TERVALIDASI' && !vouchers[idx].usedAt)
+                    ? new Date().toLocaleString('id-ID')
+                    : (status !== 'TERVALIDASI' ? null : vouchers[idx].usedAt)
+            };
+
+            localStorage.setItem('shanaya_vouchers_v3', JSON.stringify(vouchers));
+            await upsertVoucherToCloud(vouchers[idx]);
+
+            if (selectedPreviewVoucher && selectedPreviewVoucher.code === code) {
+                loadSelectedVoucherToPreview(code);
+            }
+
+            updateBadgeCount();
+            renderKasirClaimedQueue();
+            renderKasirValidatedReport();
+            renderVoucherHistory();
+            renderPerujukList();
+            refreshAdminVoucherDropdown();
+            closeEditVoucherModal();
+            showToast(`Data voucher ${code} berhasil diperbarui!`, 'success');
         }
 
         async function deleteVoucher(code) {
