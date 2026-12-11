@@ -131,11 +131,33 @@
             overflow: hidden;
         }
 
-        .thermal-label-30x50 canvas {
+        /* Tampilan Pratinjau Stiker Thermal di Layar */
+        .thermal-preview-card {
+            width: 30mm;
+            height: 50mm;
+            background: #ffffff;
+            color: #000000;
+            border: 1.5px dashed #f59e0b;
+            border-radius: 6px;
+            box-sizing: border-box;
+            padding: 1.5mm;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            text-align: center;
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
+        }
+
+        .thermal-label-30x50 canvas,
+        .thermal-preview-card canvas {
             display: none !important;
         }
 
-        .thermal-label-30x50 img {
+        .thermal-label-30x50 img,
+        .thermal-preview-card img {
             width: 13mm !important;
             height: 13mm !important;
             max-width: 13mm !important;
@@ -564,7 +586,7 @@
                                             <div class="flex items-center justify-between gap-2 bg-white/95 border border-sky-100 rounded-lg px-2.5 py-1.5 shadow-xs">
                                                 <div class="min-w-0 flex-1">
                                                     <span class="block text-[7px] uppercase tracking-wider text-sky-600 font-bold leading-none">Jenis Tindakan Medis</span>
-                                                    <span id="prev-tindakan" class="block text-[10.5px] font-extrabold text-slate-900 truncate mt-0.5">Pemeriksaan Dokter Umum & Cek Tensi</span>
+                                                    <span id="prev-tindakan" class="block text-[10px] font-extrabold text-slate-900 leading-snug break-words mt-0.5">-</span>
                                                 </div>
                                                 <div id="prev-pasien-badge" class="hidden text-right shrink-0 border-l border-sky-100 pl-2.5 max-w-[38%]">
                                                     <span class="block text-[7px] uppercase tracking-wider text-emerald-600 font-bold leading-none">Diklaim Oleh</span>
@@ -635,6 +657,39 @@
 
                     <!-- Tombol Aksi: Cetak 15x7cm, Cetak Thermal 30x50mm, Export PDF, Kirim Langsung ke WhatsApp -->
                     <div class="no-print w-full mt-4 space-y-2.5 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+                        <!-- Pratinjau Langsung Stiker Thermal 30 x 50 mm di Layar -->
+                        <div class="bg-amber-50/60 border border-amber-200/80 rounded-xl p-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+                            <div class="text-center sm:text-left space-y-1">
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[10px] font-extrabold uppercase">
+                                    <i class="fa-solid fa-eye text-amber-600"></i> Pratinjau Thermal 30 × 50 mm
+                                </span>
+                                <p class="text-[11px] text-slate-600">Tampilan fisik label stiker portrait (QR Code 13×13 mm &amp; kode khusus tindakan) yang akan dicetak:</p>
+                            </div>
+                            <div class="shrink-0 bg-white p-2 rounded-lg border border-amber-200/80 shadow-2xs">
+                                <div class="thermal-preview-card select-none">
+                                    <div style="width: 100%; border-bottom: 0.25mm solid #000; padding-bottom: 0.5mm;">
+                                        <div style="font-size: 4.8pt; font-weight: 800; line-height: 1.08; letter-spacing: -0.1pt;">KLINIK UTAMA SHANAYA</div>
+                                        <div style="font-size: 3.8pt; font-weight: 700; line-height: 1.05;">PURWAKARTA &bull; VOUCHER</div>
+                                    </div>
+                                    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0.5mm 0;">
+                                        <div id="preview-thermal-qrcode" style="width: 13mm; height: 13mm; display: flex; align-items: center; justify-content: center; overflow: hidden;"></div>
+                                        <span style="font-size: 3.2pt; font-weight: 800; margin-top: 0.35mm; line-height: 1.05;">SCAN / LINK CLAIM</span>
+                                    </div>
+                                    <div style="width: 100%; border: 0.25mm solid #000; padding: 0.4mm; border-radius: 0.6mm; text-align: center; box-sizing: border-box;">
+                                        <div id="preview-thermal-kode" style="font-family: monospace; font-size: 5.8pt; font-weight: 800; line-height: 1.05; white-space: nowrap;">SHN-UMU-0001</div>
+                                    </div>
+                                    <div style="width: 100%; line-height: 1.1; margin-top: 0.35mm;">
+                                        <div id="preview-thermal-tindakan" style="font-size: 4.4pt; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Tindakan Medis</div>
+                                        <div id="preview-thermal-harga" style="font-size: 5.3pt; font-weight: 800; margin-top: 0.2mm;">Rp 75.000</div>
+                                    </div>
+                                    <div style="width: 100%; font-size: 3.5pt; font-weight: 700; line-height: 1.1; border-top: 0.2mm dotted #000; padding-top: 0.35mm;">
+                                        <div>Exp: <span id="preview-thermal-expired">31 Des 2026</span></div>
+                                        <div style="font-size: 3pt; font-weight: 600; margin-top: 0.15mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">vouchershanaya.vercel.app</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                             <button type="button" onclick="printVoucher()" class="flex items-center justify-center gap-1.5 px-3 py-3 bg-slate-50 hover:bg-sky-50 text-slate-800 border border-sky-200 text-xs font-bold rounded-xl shadow-xs transition active:scale-[0.98]">
                                 <i class="fa-solid fa-print text-sky-600"></i>
@@ -1273,7 +1328,14 @@
         // 5. Update Live Preview Voucher Secara Real-Time
         function updateLivePreview() {
             const tindakanInput = document.getElementById('input-tindakan').value.trim();
-            const tindakan = tindakanInput || 'Promo / Tindakan Medis';
+            const fallbackLatest = (!tindakanInput && vouchers.length > 0) ? vouchers[0] : null;
+
+            if (fallbackLatest && !selectedPreviewVoucher) {
+                loadSelectedVoucherToPreview(fallbackLatest.code);
+                return;
+            }
+
+            const tindakan = tindakanInput || '-';
             const hargaVoucher = document.getElementById('input-harga-voucher').value;
             const hargaDiskon = document.getElementById('input-harga-diskon').value;
             const expiredRaw = document.getElementById('input-expired').value;
@@ -1288,14 +1350,46 @@
             document.getElementById('prev-created').textContent = `Terbit: ${now.toLocaleDateString('id-ID')}`;
             document.getElementById('prev-expired').textContent = formatTanggalIndo(expiredRaw);
 
+            updateThermalScreenPreview({
+                code: currentVoucherCode,
+                tindakan: tindakan,
+                hargaDiskon: hargaDiskon,
+                expired: expiredRaw
+            });
+
             renderQRCode(currentVoucherCode);
         }
 
-        function renderQRCode(text) {
+        function updateThermalScreenPreview(data) {
+            const kodeEl = document.getElementById('preview-thermal-kode');
+            const tindakanEl = document.getElementById('preview-thermal-tindakan');
+            const hargaEl = document.getElementById('preview-thermal-harga');
+            const expEl = document.getElementById('preview-thermal-expired');
+            const qrEl = document.getElementById('preview-thermal-qrcode');
+            if (!kodeEl || !qrEl) return;
+
+            kodeEl.textContent = data.code || 'SHN-UMU-0001';
+            tindakanEl.textContent = data.tindakan || '-';
+            hargaEl.textContent = formatRupiah(data.hargaDiskon);
+            expEl.textContent = formatTanggalIndo(data.expired);
+
+            qrEl.innerHTML = '';
+            const claimUrl = `${PUBLIC_CLAIM_BASE_URL}?code=${encodeURIComponent(data.code || 'SHN-UMU-0001')}`;
+            new QRCode(qrEl, {
+                text: claimUrl,
+                width: 49,
+                height: 49,
+                colorDark: "#000000",
+                colorLight: "#FFFFFF",
+                correctLevel: QRCode.CorrectLevel.L
+            });
+        }
+
+        function renderQRCode(code) {
             const qrContainer = document.getElementById('voucher-qrcode');
             if (!qrContainer) return;
             qrContainer.innerHTML = '';
-            const claimUrl = `${PUBLIC_CLAIM_BASE_URL}?code=${encodeURIComponent(text)}`;
+            const claimUrl = `${PUBLIC_CLAIM_BASE_URL}?code=${encodeURIComponent(code || 'SHN-UMU-0001')}`;
             qrInstance = new QRCode(qrContainer, {
                 text: claimUrl,
                 width: 64,
@@ -1407,58 +1501,34 @@
         // Helper aman untuk mengambil data voucher aktif di layar preview
         function getActivePreviewVoucherData() {
             if (selectedPreviewVoucher) return selectedPreviewVoucher;
+            const rawTindakan = document.getElementById('input-tindakan')?.value.trim() || '';
+            const previewTindakan = document.getElementById('prev-tindakan')?.textContent.trim() || '';
             return {
                 code: currentVoucherCode || document.getElementById('prev-kode')?.textContent || 'SHN-UMU-0001',
                 nama: '',
                 wa: '',
-                tindakan: document.getElementById('prev-tindakan')?.textContent || 'Tindakan Medis',
+                tindakan: rawTindakan || (previewTindakan !== '-' ? previewTindakan : '') || (vouchers[0]?.tindakan || '-'),
                 hargaVoucher: Number(document.getElementById('input-harga-voucher')?.value) || 0,
                 hargaDiskon: Number(document.getElementById('input-harga-diskon')?.value) || 0,
                 expired: document.getElementById('input-expired')?.value || ''
             };
         }
 
-        // 8B. Cetak Stiker Thermal Ukuran 30 x 50 mm (Portrait) dengan Barcode 13 x 13 mm
-        function printThermalVoucher() {
+        // 8A. Cetak Fisik Kartu Voucher Presisi 15 x 7 cm
+        function printVoucher() {
             const activeData = getActivePreviewVoucherData();
+            document.getElementById('prev-tindakan').textContent = activeData.tindakan;
+            document.getElementById('prev-harga-voucher').textContent = formatRupiah(activeData.hargaVoucher);
+            document.getElementById('prev-harga-diskon').textContent = formatRupiah(activeData.hargaDiskon);
+            document.getElementById('prev-kode').textContent = activeData.code;
+            document.getElementById('prev-expired').textContent = formatTanggalIndo(activeData.expired);
 
-            document.getElementById('thermal-kode').textContent = activeData.code;
-            document.getElementById('thermal-tindakan').textContent = activeData.tindakan;
-            document.getElementById('thermal-harga').textContent = formatRupiah(activeData.hargaDiskon);
-            document.getElementById('thermal-expired').textContent = formatTanggalIndo(activeData.expired);
+            document.documentElement.classList.remove('print-thermal-html');
+            document.body.classList.remove('print-thermal-mode');
+            const dyn = document.getElementById('dynamic-print-page-style');
+            if (dyn) dyn.remove();
 
-            const thermalQrEl = document.getElementById('thermal-qrcode');
-            thermalQrEl.innerHTML = '';
-            const claimUrl = `${PUBLIC_CLAIM_BASE_URL}?code=${encodeURIComponent(activeData.code)}`;
-            new QRCode(thermalQrEl, {
-                text: claimUrl,
-                width: 49,
-                height: 49,
-                colorDark: "#000000",
-                colorLight: "#FFFFFF",
-                correctLevel: QRCode.CorrectLevel.L
-            });
-
-            let dynamicStyle = document.getElementById('dynamic-print-page-style');
-            if (!dynamicStyle) {
-                dynamicStyle = document.createElement('style');
-                dynamicStyle.id = 'dynamic-print-page-style';
-                document.head.appendChild(dynamicStyle);
-            }
-            dynamicStyle.textContent = `@media print { @page { size: 30mm 50mm portrait; margin: 0 !important; } }`;
-
-            document.documentElement.classList.add('print-thermal-html');
-            document.body.classList.add('print-thermal-mode');
-            showToast('Menyiapkan cetak thermal 30 × 50 mm Portrait (Barcode 13×13 mm)...', 'info');
-
-            const cleanupThermalMode = () => {
-                document.documentElement.classList.remove('print-thermal-html');
-                document.body.classList.remove('print-thermal-mode');
-                if (dynamicStyle) dynamicStyle.remove();
-                window.removeEventListener('afterprint', cleanupThermalMode);
-            };
-            window.addEventListener('afterprint', cleanupThermalMode);
-
+            showToast('Menyiapkan cetakan kartu ukuran 15 × 7 cm...', 'info');
             setTimeout(() => {
                 window.print();
             }, 300);
@@ -2136,6 +2206,7 @@ Mohon konfirmasi untuk jadwal tindakan di klinik. Terima kasih!`;
             switchTab('admin');
             if (isAdminAuthenticated) {
                 switchAdminSubTab('cetak');
+                refreshAdminVoucherDropdown();
                 if (code) {
                     const sel = document.getElementById('admin-select-voucher');
                     if (sel) sel.value = code;
@@ -2163,9 +2234,17 @@ Mohon konfirmasi untuk jadwal tindakan di klinik. Terima kasih!`;
             const select = document.getElementById('admin-select-voucher');
             if (!select) return;
             const currentVal = select.value;
-            select.innerHTML = `<option value="CURRENT">-- Input Form Terbaru (${currentVoucherCode}) --</option>` +
+            const inputTindakanVal = document.getElementById('input-tindakan')?.value.trim();
+            const currentOptionLabel = inputTindakanVal
+                ? `-- Input Form Aktif (${currentVoucherCode} - ${inputTindakanVal}) --`
+                : `-- Input Form Baru (${currentVoucherCode}) --`;
+
+            select.innerHTML = `<option value="CURRENT">${currentOptionLabel}</option>` +
                 vouchers.map(v => `<option value="${v.code}">${v.code} - ${v.tindakan} (${v.status})</option>`).join('');
-            if ([...select.options].some(opt => opt.value === currentVal)) {
+
+            if (selectedPreviewVoucher && [...select.options].some(opt => opt.value === selectedPreviewVoucher.code)) {
+                select.value = selectedPreviewVoucher.code;
+            } else if ([...select.options].some(opt => opt.value === currentVal)) {
                 select.value = currentVal;
             }
         }
@@ -2195,6 +2274,7 @@ Mohon konfirmasi untuk jadwal tindakan di klinik. Terima kasih!`;
                 pasienBadge.classList.add('hidden');
             }
 
+            updateThermalScreenPreview(found);
             renderQRCode(found.code);
         }
 
@@ -2294,7 +2374,17 @@ Mohon konfirmasi untuk jadwal tindakan di klinik. Terima kasih!`;
                 btnCetak.classList.add('bg-white', 'text-slate-900', 'shadow-xs');
                 btnCetak.classList.remove('text-slate-600');
                 refreshAdminVoucherDropdown();
-                if (!selectedPreviewVoucher) updateLivePreview();
+                const inputTindakanNow = document.getElementById('input-tindakan')?.value.trim();
+                if (inputTindakanNow) {
+                    selectedPreviewVoucher = null;
+                    updateLivePreview();
+                } else if (selectedPreviewVoucher) {
+                    loadSelectedVoucherToPreview(selectedPreviewVoucher.code);
+                } else if (vouchers.length > 0) {
+                    loadSelectedVoucherToPreview(vouchers[0].code);
+                } else {
+                    updateLivePreview();
+                }
                 requestAnimationFrame(adjustVoucherPreviewScale);
             } else if (subTab === 'kasir') {
                 kasirPanel.classList.remove('hidden');
