@@ -22,7 +22,7 @@
     <!-- html2pdf.js untuk Export PDF Presisi 15 x 7 cm -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
-    <!-- Supabase JS SDK v2 -->
+    <!-- Supabase JS SDK untuk Database Cloud & Real-Time Multi-Perangkat -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <script>
@@ -134,10 +134,10 @@
         }
 
         .thermal-label-50x30 img {
-            width: 7mm !important;
-            height: 7mm !important;
-            max-width: 7mm !important;
-            max-height: 7mm !important;
+            width: 13mm !important;
+            height: 13mm !important;
+            max-width: 13mm !important;
+            max-height: 13mm !important;
             object-fit: contain !important;
             display: block !important;
             margin: 0 auto !important;
@@ -580,8 +580,8 @@
 
                                         <!-- Footer Kiri: Masa Berlaku & Syarat -->
                                         <div class="flex items-center justify-between gap-2 text-[7.5px] text-slate-600 pt-1 border-t border-sky-200/70">
-                                            <p class="truncate flex-1 italic text-slate-500">
-                                                Lakukan klaim voucher sebelum validasi di kasir.
+                                            <p class="truncate flex-1 text-slate-600 leading-tight">
+                                                Untuk claim scan QR atau buka: <strong class="text-sky-800">https://vouchershanaya.vercel.app/</strong>
                                             </p>
                                             <div class="shrink-0 font-bold text-sky-900 bg-sky-100 px-2 py-0.5 rounded">
                                                 BERLAKU S/D: <span id="prev-expired" class="text-red-600">31 Des 2026</span>
@@ -597,28 +597,27 @@
                                         
                                         <div class="w-full">
                                             <span class="inline-block px-2 py-0.5 rounded bg-white/15 text-sky-100 text-[7px] font-bold uppercase tracking-widest">
-                                                KODE VALIDASI
+                                                SCAN CLAIM / VALIDASI
                                             </span>
                                         </div>
 
                                         <!-- QR Code Putih Bersih -->
                                         <div class="bg-white p-1.5 rounded-lg shadow-md my-auto">
-                                            <div id="voucher-qrcode" class="w-[66px] h-[66px] flex items-center justify-center"></div>
+                                            <div id="voucher-qrcode" class="w-[64px] h-[64px] flex items-center justify-center"></div>
                                         </div>
 
                                         <!-- Nomor Voucher Khusus Tindakan -->
-                                        <div class="w-full space-y-1">
-                                            <div class="bg-white/10 border border-white/20 rounded-md py-1 px-1">
+                                        <div class="w-full space-y-0.5">
+                                            <div class="bg-white/10 border border-white/20 rounded-md py-0.5 px-1">
                                                 <span id="prev-kode" class="block font-mono text-[9.5px] font-extrabold text-white tracking-wide truncate">
                                                     SHN-UMU-0001
                                                 </span>
                                             </div>
-                                            <div class="flex items-center justify-center gap-1 text-[6.5px] text-sky-200 font-semibold">
-                                                <i class="fa-solid fa-circle-check text-emerald-400"></i>
-                                                <span>TERVERIFIKASI SISTEM</span>
-                                            </div>
-                                            <span id="prev-created" class="block text-[6px] text-sky-300/80">
-                                                Terbit: 10/12/2026
+                                            <span class="block text-[5.8px] text-sky-100 font-semibold truncate">
+                                                https://vouchershanaya.vercel.app/
+                                            </span>
+                                            <span id="prev-created" class="block text-[5.8px] text-sky-300/80">
+                                                Terbit: 11/12/2026
                                             </span>
                                         </div>
                                     </div>
@@ -660,29 +659,31 @@
                     <div class="thermal-label-50x30">
                         <!-- Kolom Kiri: Info Klinik, Kode, Tindakan, Harga & Berlaku -->
                         <div style="flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: space-between; text-align: left; padding-right: 1mm; border-right: 0.2mm dashed #000;">
-                            <div style="border-bottom: 0.25mm solid #000; padding-bottom: 0.5mm;">
-                                <div style="font-size: 5.5pt; font-weight: 800; line-height: 1.05; white-space: nowrap;">KLINIK UTAMA SHANAYA</div>
-                                <div style="font-size: 4.3pt; font-weight: 700; line-height: 1.05;">PURWAKARTA &bull; VOUCHER</div>
+                            <div style="border-bottom: 0.25mm solid #000; padding-bottom: 0.4mm;">
+                                <div style="font-size: 5pt; font-weight: 800; line-height: 1.05; white-space: nowrap;">KLINIK UTAMA SHANAYA</div>
+                                <div style="font-size: 4pt; font-weight: 700; line-height: 1.05;">PURWAKARTA &bull; VOUCHER</div>
                             </div>
 
-                            <div style="border: 0.28mm solid #000; padding: 0.5mm 0.8mm; border-radius: 0.7mm; text-align: center; margin: 0.5mm 0;">
-                                <div id="thermal-kode" style="font-family: monospace; font-size: 6.8pt; font-weight: 800; line-height: 1.05; white-space: nowrap;">SHN-UMU-0001</div>
+                            <div style="border: 0.28mm solid #000; padding: 0.4mm 0.6mm; border-radius: 0.7mm; text-align: center; margin: 0.3mm 0;">
+                                <div id="thermal-kode" style="font-family: monospace; font-size: 6.2pt; font-weight: 800; line-height: 1.05; white-space: nowrap;">SHN-UMU-0001</div>
                             </div>
 
-                            <div style="line-height: 1.1;">
-                                <div id="thermal-tindakan" style="font-size: 5pt; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Tindakan Medis</div>
-                                <div id="thermal-harga" style="font-size: 5.8pt; font-weight: 800; margin-top: 0.2mm;">Rp 75.000</div>
+                            <div style="line-height: 1.08;">
+                                <div id="thermal-tindakan" style="font-size: 4.6pt; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Tindakan Medis</div>
+                                <div id="thermal-harga" style="font-size: 5.4pt; font-weight: 800; margin-top: 0.15mm;">Rp 75.000</div>
                             </div>
 
-                            <div style="font-size: 4.3pt; font-weight: 700; line-height: 1.05; border-top: 0.2mm dotted #000; padding-top: 0.4mm;">
-                                Exp: <span id="thermal-expired">31 Des 2026</span>
+                            <div style="font-size: 3.7pt; font-weight: 700; line-height: 1.08; border-top: 0.2mm dotted #000; padding-top: 0.3mm;">
+                                <div>Exp: <span id="thermal-expired">31 Des 2026</span></div>
+                                <div style="font-size: 3.3pt; font-weight: 600; margin-top: 0.15mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Claim: vouchershanaya.vercel.app</div>
                             </div>
                         </div>
 
-                        <!-- Kolom Kanan: QR Code Validasi -->
-                        <div style="width: 13mm; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;">
-                            <div id="thermal-qrcode" style="width: 7mm; height: 7mm; display: flex; align-items: center; justify-content: center; overflow: hidden;"></div>
-                            <span style="font-size: 3.6pt; font-weight: 700; margin-top: 0.6mm; letter-spacing: 0.1px; white-space: nowrap;">SCAN VALIDASI</span>
+                        <!-- Kolom Kanan: QR Code 13x13 mm & Keterangan Link Claim -->
+                        <div style="width: 15.5mm; flex-shrink: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;">
+                            <div id="thermal-qrcode" style="width: 13mm; height: 13mm; display: flex; align-items: center; justify-content: center; overflow: hidden;"></div>
+                            <span style="font-size: 3.3pt; font-weight: 800; margin-top: 0.5mm; line-height: 1.05;">SCAN / LINK CLAIM</span>
+                            <span style="font-size: 2.9pt; font-weight: 600; line-height: 1.05; white-space: nowrap;">vouchershanaya.vercel.app</span>
                         </div>
                     </div>
                 </div>
@@ -826,23 +827,41 @@
     <!-- ========================================================= -->
     <script>
         // =========================================================
-        // KONFIGURASI SUPABASE (Terhubung otomatis ke project Anda)
+        // KONFIGURASI SUPABASE & URL KLAIM PUBLIK
         // =========================================================
         const DEFAULT_SUPABASE_URL = "https://kugimrnsfvphburlkzzv.supabase.co";
         const DEFAULT_SUPABASE_ANON_KEY = "sb_publishable_njxOUeytJeAGtdO7JX24Gg_w3iWZcTK";
+        const PUBLIC_CLAIM_BASE_URL = "https://vouchershanaya.vercel.app/";
+
+        let supabaseUrl = localStorage.getItem('shanaya_sb_url') || DEFAULT_SUPABASE_URL;
+        let supabaseKey = localStorage.getItem('shanaya_sb_key') || DEFAULT_SUPABASE_ANON_KEY;
+        let supabaseClient = null;
+        let realtimeChannel = null;
+        let pollingIntervalId = null;
+        let isCloudConnected = false;
 
         // 1. Vektor Logo Klinik Utama Shanaya Purwakarta (Identik tanpa perubahan elemen)
         const SHANAYA_LOGO_SVG = `
             <svg viewBox="0 0 880 350" class="h-full w-auto max-w-full" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo Klinik Utama Shanaya Purwakarta">
+                <!-- Ikon Kiri: 3 Figur Melingkar & Palang Merah -->
                 <g transform="translate(10, 5)">
+                    <!-- Palang Merah Tengah -->
                     <path d="M132 118 H178 V164 H224 V210 H178 V256 H132 V210 H86 V164 H132 Z" fill="#FF0000"/>
+                    
+                    <!-- Figur Atas (Biru #0091D5) -->
                     <circle cx="80" cy="68" r="22" fill="#0091D5"/>
                     <path d="M122 0 C130 24, 134 42, 135 55 C195 52, 240 96, 250 156 C225 114, 185 92, 145 94 C118 95, 96 106, 80 124 C106 88, 122 45, 122 0 Z" fill="#0091D5"/>
+                    
+                    <!-- Figur Kiri Bawah (Hijau Sage #70B89C) -->
                     <circle cx="91" cy="316" r="22" fill="#70B89C"/>
                     <path d="M76 130 C52 172, 54 224, 86 258 C98 270, 112 278, 126 283 C80 274, 34 282, 0 306 C20 282, 36 266, 46 256 C22 212, 32 162, 76 130 Z" fill="#70B89C"/>
+                    
+                    <!-- Figur Kanan Bawah (Hijau Lime #BED600) -->
                     <circle cx="298" cy="196" r="22" fill="#BED600"/>
                     <path d="M254 166 C264 218, 236 268, 184 284 C168 289, 152 290, 138 288 C184 306, 238 298, 272 260 C294 265, 316 268, 340 264 C304 246, 274 212, 254 166 Z" fill="#BED600"/>
                 </g>
+
+                <!-- Teks Tipografi Kanan (Identik dengan referensi) -->
                 <g transform="translate(362, 136)" fill="#050505" font-family="'Inter', 'Arial', sans-serif">
                     <text x="0" y="0" font-size="63" font-weight="600" letter-spacing="1.5">KLINIK UTAMA</text>
                     <text x="0" y="78" font-size="78" font-weight="800" letter-spacing="1">SHANAYA</text>
@@ -851,6 +870,7 @@
             </svg>
         `;
 
+        // Render logo ke header & voucher
         function injectLogos() {
             const headerSlot = document.getElementById('header-logo-container');
             const voucherSlot = document.getElementById('voucher-logo-slot');
@@ -858,17 +878,13 @@
             if (voucherSlot) voucherSlot.innerHTML = SHANAYA_LOGO_SVG;
         }
 
-        // State Aplikasi & Supabase
-        let supabaseUrl = localStorage.getItem('shanaya_sb_url') || DEFAULT_SUPABASE_URL;
-        let supabaseAnonKey = localStorage.getItem('shanaya_sb_key') || DEFAULT_SUPABASE_ANON_KEY;
-        let supabaseClient = null;
-        let realtimeChannel = null;
-
+        // State & Penyimpanan Lokal + Cloud
         let vouchers = JSON.parse(localStorage.getItem('shanaya_vouchers_v3')) || [];
         let currentVoucherCode = '';
-        let customActionPrefixEdited = false;
+        let customActionPrefix = '';
         let qrInstance = null;
-        let pollingIntervalId = null;
+
+        // State Autentikasi & Pengaturan Admin
         let adminPassword = localStorage.getItem('shanaya_admin_pwd') || 'shanaya2026';
         let adminWhatsappNumber = localStorage.getItem('shanaya_admin_wa') || '085222313233';
         let isAdminAuthenticated = false;
@@ -877,7 +893,9 @@
         let logoTapCount = 0;
         let logoTapTimer = null;
 
-        // Mapping Data Supabase <-> Format Aplikasi
+        // =========================================================
+        // INISIALISASI & SINKRONISASI SUPABASE
+        // =========================================================
         function mapDbRowToVoucher(row) {
             return {
                 code: row.code,
@@ -890,7 +908,7 @@
                 hargaDiskon: Number(row.harga_diskon) || 0,
                 expired: row.expired || '',
                 status: row.status || 'DITERBITKAN',
-                createdAt: row.created_at_text || new Date().toLocaleDateString('id-ID'),
+                createdAt: row.created_at_text || (row.created_at ? new Date(row.created_at).toLocaleDateString('id-ID') : ''),
                 claimedAt: row.claimed_at || null,
                 usedAt: row.used_at || null
             };
@@ -914,142 +932,165 @@
             };
         }
 
-        // Inisialisasi Koneksi Supabase & Realtime Subscription (dengan fallback aman jika WebSocket diblokir sandbox)
-        async function initSupabaseConnection(notify = false) {
+        function updateConnectionBadge(connected, labelText = null) {
+            isCloudConnected = connected;
             const badge = document.getElementById('db-status-badge');
-            const modalBadge = document.getElementById('modal-sb-status');
+            const modalStatus = document.getElementById('modal-sb-status');
 
-            if (!supabaseUrl || !supabaseAnonKey || typeof window.supabase === 'undefined') {
-                supabaseClient = null;
-                if (badge) {
-                    badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200';
-                    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span><span>Mode Lokal</span>`;
+            if (badge) {
+                if (connected) {
+                    badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span><span>${labelText || 'Supabase Live'}</span>`;
+                } else {
+                    badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200';
+                    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span>${labelText || 'Mode Lokal'}</span>`;
                 }
-                if (modalBadge) {
-                    modalBadge.textContent = 'Mode Lokal';
-                    modalBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-white text-slate-600 border border-slate-200';
+            }
+
+            if (modalStatus) {
+                if (connected) {
+                    modalStatus.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300';
+                    modalStatus.textContent = labelText || 'Terhubung ke Supabase';
+                } else {
+                    modalStatus.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200';
+                    modalStatus.textContent = labelText || 'Belum Terhubung (Lokal)';
                 }
-                return false;
+            }
+        }
+
+        async function initSupabase() {
+            if (!supabaseUrl || !supabaseKey || typeof window.supabase === 'undefined') {
+                updateConnectionBadge(false);
+                return;
             }
 
             try {
-                supabaseClient = window.supabase.createClient(supabaseUrl, supabaseAnonKey, {
+                supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey, {
                     realtime: {
-                        params: {
-                            eventsPerSecond: 2
-                        }
+                        params: { eventsPerSecond: 2 }
                     }
                 });
-                const syncOk = await syncFromDatabase(notify);
-
-                if (!syncOk) {
-                    if (badge) {
-                        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200';
-                        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span>Periksa Tabel DB</span>`;
-                    }
-                    if (modalBadge) {
-                        modalBadge.textContent = 'Tabel Belum Siap';
-                        modalBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500 text-white';
-                    }
-                    return false;
-                }
-
-                // Mulai sinkronisasi berkala (REST polling aman di semua lingkungan termasuk sandbox/iframe)
-                if (pollingIntervalId) clearInterval(pollingIntervalId);
-                pollingIntervalId = setInterval(() => {
-                    if (document.visibilityState === 'visible') {
-                        syncFromDatabase(false);
-                    }
-                }, 15000);
-
-                // Aktifkan WebSocket Realtime hanya jika tidak berada di dalam iframe/sandbox yang memblokir wss://
-                const isSandboxedIframe = window.self !== window.top;
-                if (!isSandboxedIframe && typeof WebSocket !== 'undefined') {
-                    try {
-                        if (realtimeChannel) {
-                            supabaseClient.removeChannel(realtimeChannel);
-                        }
-                        realtimeChannel = supabaseClient
-                            .channel('shanaya-vouchers-realtime')
-                            .on('postgres_changes', { event: '*', schema: 'public', table: 'vouchers' }, () => {
-                                syncFromDatabase(false);
-                            })
-                            .subscribe();
-                    } catch (wsErr) {
-                        console.warn('WebSocket realtime dilewati (menggunakan REST sync):', wsErr);
-                    }
-                }
-
-                if (badge) {
-                    badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
-                    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span><span>Supabase Cloud</span>`;
-                }
-                if (modalBadge) {
-                    modalBadge.textContent = 'Terhubung Cloud';
-                    modalBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-600 text-white';
-                }
-                return true;
+                await syncFromDatabase(false);
+                subscribeToRealtimeChanges();
             } catch (err) {
-                console.error('Supabase init error:', err);
-                supabaseClient = null;
-                if (notify) showToast('Gagal terhubung ke Supabase. Menggunakan penyimpanan lokal.', 'error');
-                return false;
+                console.error('Gagal inisialisasi Supabase:', err);
+                updateConnectionBadge(false);
             }
         }
 
         async function syncFromDatabase(notify = false) {
-            if (!supabaseClient) return false;
+            if (!supabaseClient) {
+                if (notify) showToast('URL & Anon Key Supabase belum diatur di Pengaturan.', 'info');
+                return;
+            }
+
             try {
                 const { data, error } = await supabaseClient
                     .from('vouchers')
                     .select('*')
-                    .order('id', { ascending: false });
+                    .order('created_at', { ascending: false });
 
-                if (error) throw error;
-                if (Array.isArray(data)) {
-                    vouchers = data.map(mapDbRowToVoucher);
-                    localStorage.setItem('shanaya_vouchers_v3', JSON.stringify(vouchers));
-                    updateBadgeCount();
-                    renderKasirClaimedQueue();
-                    renderVoucherHistory();
-                    if (!document.getElementById('input-tindakan').value.trim()) {
-                        generateNewVoucherNumber(false);
+                if (error) {
+                    console.error('Supabase query error:', error);
+                    updateConnectionBadge(false, 'Cek Tabel SQL');
+                    if (notify) {
+                        showToast(`Gagal memuat tabel vouchers: ${error.message}`, 'error');
                     }
-                    if (notify) showToast(`Sinkronisasi Supabase berhasil (${vouchers.length} data).`, 'success');
+                    return;
                 }
-                return true;
+
+                vouchers = (data || []).map(mapDbRowToVoucher);
+                localStorage.setItem('shanaya_vouchers_v3', JSON.stringify(vouchers));
+
+                updateConnectionBadge(true);
+                updateBadgeCount();
+                renderKasirClaimedQueue();
+                renderVoucherHistory();
+                refreshAdminVoucherDropdown();
+                generateNewVoucherNumber(false);
+
+                if (notify) {
+                    showToast(`Sinkronisasi Supabase berhasil (${vouchers.length} data).`, 'success');
+                }
             } catch (err) {
                 console.error('Sync Supabase error:', err);
-                if (notify) showToast(`Gagal sinkronisasi Supabase: ${err.message || 'Periksa tabel vouchers'}`, 'error');
-                return false;
+                updateConnectionBadge(false, 'Gagal Koneksi');
+                if (notify) showToast('Gagal terhubung ke Supabase. Cek koneksi internet atau konfigurasi.', 'error');
+            }
+        }
+
+        function startPollingFallback() {
+            if (pollingIntervalId) return;
+            pollingIntervalId = setInterval(() => {
+                if (supabaseClient && !document.hidden) {
+                    syncFromDatabase(false);
+                }
+            }, 8000);
+        }
+
+        function subscribeToRealtimeChanges() {
+            if (!supabaseClient) return;
+
+            const isSandboxedPreview = window.self !== window.top;
+            if (isSandboxedPreview) {
+                startPollingFallback();
+                return;
+            }
+
+            try {
+                if (realtimeChannel) {
+                    supabaseClient.removeChannel(realtimeChannel);
+                }
+                realtimeChannel = supabaseClient
+                    .channel('public:vouchers')
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'vouchers' }, () => {
+                        syncFromDatabase(false);
+                    })
+                    .subscribe((status) => {
+                        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+                            startPollingFallback();
+                        }
+                    });
+            } catch (e) {
+                startPollingFallback();
             }
         }
 
         async function upsertVoucherToCloud(voucherObj) {
-            localStorage.setItem('shanaya_vouchers_v3', JSON.stringify(vouchers));
             if (!supabaseClient) return true;
             try {
+                const row = mapVoucherToDbRow(voucherObj);
                 const { error } = await supabaseClient
                     .from('vouchers')
-                    .upsert(mapVoucherToDbRow(voucherObj), { onConflict: 'code' });
-                if (error) throw error;
+                    .upsert(row, { onConflict: 'code' });
+                if (error) {
+                    console.error('Supabase upsert error:', error);
+                    showToast(`Gagal simpan ke Supabase: ${error.message}`, 'error');
+                    return false;
+                }
                 return true;
             } catch (err) {
-                console.error('Upsert Supabase error:', err);
-                showToast(`Gagal simpan ke Supabase: ${err.message || 'Cek koneksi'}`, 'error');
+                console.error('Supabase upsert exception:', err);
+                showToast('Gagal menyimpan ke server Supabase.', 'error');
                 return false;
             }
         }
 
         async function deleteVoucherFromCloud(code) {
-            localStorage.setItem('shanaya_vouchers_v3', JSON.stringify(vouchers));
             if (!supabaseClient) return true;
             try {
-                const { error } = await supabaseClient.from('vouchers').delete().eq('code', code);
-                if (error) throw error;
+                const { error } = await supabaseClient
+                    .from('vouchers')
+                    .delete()
+                    .eq('code', code);
+                if (error) {
+                    console.error('Supabase delete error:', error);
+                    showToast(`Gagal hapus di Supabase: ${error.message}`, 'error');
+                    return false;
+                }
                 return true;
             } catch (err) {
-                console.error('Delete Supabase error:', err);
+                console.error('Supabase delete exception:', err);
                 return false;
             }
         }
@@ -1090,17 +1131,26 @@
             updateBadgeCount();
             renderKasirClaimedQueue();
 
-            await initSupabaseConnection(false);
+            // Hubungkan ke Supabase jika tersedia
+            await initSupabase();
 
-            // Auto-isi jika URL mengandung parameter ?code=SHN-...
+            // Cek parameter URL (?code=SHN-SCA-0001) untuk auto-isi portal pasien saat scan QR
             const urlParams = new URLSearchParams(window.location.search);
-            const prefillCode = urlParams.get('code');
-            if (prefillCode) {
-                const claimInput = document.getElementById('pasien-claim-input');
-                if (claimInput) {
-                    claimInput.value = prefillCode.toUpperCase();
+            const codeFromUrl = urlParams.get('code');
+            if (codeFromUrl) {
+                const pasienInput = document.getElementById('pasien-claim-input');
+                if (pasienInput) {
+                    pasienInput.value = codeFromUrl.toUpperCase();
                     lookupPasienVoucher();
                 }
+            }
+
+            // Event listener input live update & kode khusus tindakan
+            const tindakanInputEl = document.getElementById('input-tindakan');
+            if (tindakanInputEl) {
+                tindakanInputEl.addEventListener('input', () => {
+                    generateNewVoucherNumber(false);
+                });
             }
 
             ['input-harga-voucher', 'input-harga-diskon', 'input-expired']
@@ -1109,18 +1159,7 @@
                     if (el) el.addEventListener('input', updateLivePreview);
                 });
 
-            const tindakanEl = document.getElementById('input-tindakan');
-            if (tindakanEl) {
-                tindakanEl.addEventListener('input', () => {
-                    if (!customActionPrefixEdited) {
-                        const autoPrefix = deriveActionPrefix(tindakanEl.value);
-                        const prefixInput = document.getElementById('input-kode-tindakan');
-                        if (prefixInput) prefixInput.value = autoPrefix;
-                    }
-                    generateNewVoucherNumber(false);
-                });
-            }
-
+            // Submit Form Simpan Voucher (Admin Input)
             document.getElementById('voucher-form').addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const saved = await saveCurrentVoucher();
@@ -1130,34 +1169,13 @@
             });
         });
 
-        // Menghasilkan kode awalan khusus dari nama tindakan (contoh: "Scaling Gigi" -> "SCA")
-        function deriveActionPrefix(tindakanText) {
-            const clean = (tindakanText || '')
-                .toUpperCase()
-                .replace(/\b(PROMO|TINDAKAN|PAKET|LAYANAN|PEMERIKSAAN|CEK|POLI)\b/g, ' ')
-                .replace(/[^A-Z0-9\s]/g, '')
-                .trim();
-
-            if (!clean) return 'UMU';
-            const words = clean.split(/\s+/).filter(Boolean);
-            const primary = words[0] || 'UMU';
-            return primary.slice(0, 3).padEnd(3, 'X');
-        }
-
-        function handleCustomPrefixInput(val) {
-            const cleaned = val.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
-            const prefixInput = document.getElementById('input-kode-tindakan');
-            if (prefixInput) prefixInput.value = cleaned;
-            customActionPrefixEdited = cleaned.length > 0;
-            generateNewVoucherNumber(false);
-        }
-
         function formatRupiah(angka) {
             const num = Number(angka) || 0;
             if (num === 0) return 'GRATIS (Rp 0)';
             return 'Rp ' + num.toLocaleString('id-ID');
         }
 
+        // 2. Set tanggal default berlaku (30 hari ke depan)
         function setDefaultDates() {
             const today = new Date();
             const nextMonth = new Date(today);
@@ -1168,38 +1186,74 @@
             document.getElementById('input-expired').value = `${yyyy}-${mm}-${dd}`;
         }
 
-        // Generate Nomor Voucher Otomatis Khusus per Jenis Tindakan (Format: SHN-[KODE]-0001)
+        // 3. Generator Kode Voucher Khusus per Tindakan (Format: SHN-[PREFIX TINDAKAN]-[URUT 4 DIGIT])
+        function deriveActionPrefix(tindakanText) {
+            if (customActionPrefix && customActionPrefix.length >= 2) {
+                return customActionPrefix;
+            }
+            const clean = (tindakanText || '')
+                .toUpperCase()
+                .replace(/\b(PROMO|TINDAKAN|PAKET|VOUCHER|DAN|KE|DI|UNTUK)\b/g, ' ')
+                .replace(/[^A-Z0-9\s]/g, ' ')
+                .trim();
+
+            if (!clean) return 'UMU';
+
+            const words = clean.split(/\s+/).filter(Boolean);
+            if (words.length === 1) {
+                return words[0].slice(0, 3).padEnd(3, 'X');
+            }
+            if (words[0].length <= 3 && words[0].length >= 2) {
+                return words[0];
+            }
+            return words[0].slice(0, 3);
+        }
+
+        function handleCustomPrefixInput(val) {
+            customActionPrefix = val.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+            const inputEl = document.getElementById('input-kode-tindakan');
+            if (inputEl && inputEl.value !== customActionPrefix) {
+                inputEl.value = customActionPrefix;
+            }
+            generateNewVoucherNumber(false);
+        }
+
         function generateNewVoucherNumber(notify = false) {
             const tindakanVal = document.getElementById('input-tindakan')?.value || '';
-            const prefixInputVal = (document.getElementById('input-kode-tindakan')?.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-            const actionPrefix = prefixInputVal || deriveActionPrefix(tindakanVal);
+            const prefix = deriveActionPrefix(tindakanVal);
+
+            const prefixInputEl = document.getElementById('input-kode-tindakan');
+            if (prefixInputEl && !customActionPrefix) {
+                prefixInputEl.placeholder = `Otomatis (${prefix})`;
+            }
 
             let maxSeq = 0;
-            const regex = new RegExp(`^SHN-${actionPrefix}-(\\d+)$`);
+            const regex = new RegExp(`^SHN-${prefix}-(\\d+)$`);
 
             vouchers.forEach(v => {
-                const match = (v.code || '').toUpperCase().match(regex);
+                const match = (v.code || '').match(regex);
                 if (match) {
                     const num = parseInt(match[1], 10);
                     if (num > maxSeq) maxSeq = num;
                 }
             });
 
-            const seqStorageKey = `shanaya_last_seq_${actionPrefix}`;
-            const savedSeq = parseInt(localStorage.getItem(seqStorageKey) || '0', 10);
+            const savedSeq = parseInt(localStorage.getItem(`shanaya_seq_${prefix}`) || '0', 10);
             if (savedSeq > maxSeq) maxSeq = savedSeq;
 
             const nextSeq = maxSeq + 1;
-            const code = `SHN-${actionPrefix}-${String(nextSeq).padStart(4, '0')}`;
+            const code = `SHN-${prefix}-${String(nextSeq).padStart(4, '0')}`;
 
             currentVoucherCode = code;
-            document.getElementById('display-voucher-code').textContent = code;
+            const dispEl = document.getElementById('display-voucher-code');
+            if (dispEl) dispEl.textContent = code;
             updateLivePreview();
             if (notify) {
-                showToast(`Kode khusus tindakan (${actionPrefix}): ${code}`, 'info');
+                showToast(`Nomor voucher khusus (${prefix}): ${code}`, 'info');
             }
         }
 
+        // 4. Salin Kode Voucher
         function copyVoucherCode() {
             const tempInput = document.createElement('input');
             tempInput.value = currentVoucherCode;
@@ -1210,6 +1264,7 @@
             showToast(`Kode ${currentVoucherCode} disalin ke clipboard!`, 'success');
         }
 
+        // 5. Update Live Preview Voucher Secara Real-Time
         function updateLivePreview() {
             const tindakanInput = document.getElementById('input-tindakan').value.trim();
             const tindakan = tindakanInput || 'Promo / Tindakan Medis';
@@ -1234,10 +1289,11 @@
             const qrContainer = document.getElementById('voucher-qrcode');
             if (!qrContainer) return;
             qrContainer.innerHTML = '';
+            const claimUrl = `${PUBLIC_CLAIM_BASE_URL}?code=${encodeURIComponent(text)}`;
             qrInstance = new QRCode(qrContainer, {
-                text: `SHANAYA-VOUCHER:${text}`,
-                width: 66,
-                height: 66,
+                text: claimUrl,
+                width: 64,
+                height: 64,
                 colorDark: "#0F172A",
                 colorLight: "#FFFFFF",
                 correctLevel: QRCode.CorrectLevel.M
@@ -1252,7 +1308,7 @@
             return `${parseInt(parts[2], 10)} ${months[parseInt(parts[1], 10) - 1]} ${parts[0]}`;
         }
 
-        // Simpan Voucher ke Database Lokal & Supabase
+        // 7. Simpan Voucher ke Database Cloud & Lokal (Tahap 1 PRD: Admin Input)
         async function saveCurrentVoucher(silent = false) {
             const tindakan = document.getElementById('input-tindakan').value.trim();
             const hargaVoucher = Number(document.getElementById('input-harga-voucher').value) || 0;
@@ -1285,6 +1341,11 @@
                 usedAt: null
             };
 
+            const cloudOk = await upsertVoucherToCloud(voucherData);
+            if (supabaseClient && !cloudOk) {
+                return null;
+            }
+
             const existingIdx = vouchers.findIndex(v => v.code === voucherData.code);
             if (existingIdx > -1) {
                 vouchers[existingIdx] = voucherData;
@@ -1294,19 +1355,19 @@
 
             const seqMatch = voucherData.code.match(/^SHN-([A-Z0-9]+)-(\d+)$/);
             if (seqMatch) {
-                localStorage.setItem(`shanaya_last_seq_${seqMatch[1]}`, parseInt(seqMatch[2], 10).toString());
+                localStorage.setItem(`shanaya_seq_${seqMatch[1]}`, parseInt(seqMatch[2], 10).toString());
             }
 
-            await upsertVoucherToCloud(voucherData);
+            localStorage.setItem('shanaya_vouchers_v3', JSON.stringify(vouchers));
             updateBadgeCount();
             renderKasirClaimedQueue();
 
             if (!silent) {
-                showToast(`Voucher ${voucherData.code} diterbitkan! Siap dicetak & dikirim ke pasien.`, 'success');
+                showToast(`Voucher ${voucherData.code} tersimpan! Siap dicetak & dikirim ke pasien.`, 'success');
                 document.getElementById('input-tindakan').value = '';
+                customActionPrefix = '';
                 const prefixEl = document.getElementById('input-kode-tindakan');
                 if (prefixEl) prefixEl.value = '';
-                customActionPrefixEdited = false;
                 generateNewVoucherNumber(false);
             }
             return voucherData;
@@ -1314,9 +1375,9 @@
 
         function resetForm() {
             document.getElementById('input-tindakan').value = '';
+            customActionPrefix = '';
             const prefixEl = document.getElementById('input-kode-tindakan');
             if (prefixEl) prefixEl.value = '';
-            customActionPrefixEdited = false;
             document.getElementById('input-harga-voucher').value = '150000';
             document.getElementById('input-harga-diskon').value = '75000';
             setDefaultDates();
@@ -1324,16 +1385,12 @@
             showToast('Formulir direset dengan nomor urut berikutnya.', 'info');
         }
 
+        // 8A. Cetak Fisik Kartu Voucher Presisi 15 x 7 cm
         function printVoucher() {
             document.documentElement.classList.remove('print-thermal-html');
             document.body.classList.remove('print-thermal-mode');
-            let dynamicStyle = document.getElementById('dynamic-print-page-style');
-            if (!dynamicStyle) {
-                dynamicStyle = document.createElement('style');
-                dynamicStyle.id = 'dynamic-print-page-style';
-                document.head.appendChild(dynamicStyle);
-            }
-            dynamicStyle.textContent = `@media print { @page { size: 15cm 7cm; margin: 0; } }`;
+            const dyn = document.getElementById('dynamic-print-page-style');
+            if (dyn) dyn.remove();
 
             showToast('Menyiapkan cetakan kartu ukuran 15 × 7 cm...', 'info');
             setTimeout(() => {
@@ -1341,14 +1398,23 @@
             }, 300);
         }
 
-        // Cetak Stiker Thermal Ukuran Presisi 50 x 30 mm (Landscape)
-        function printThermalVoucher() {
-            const activeData = selectedPreviewVoucher || {
-                code: currentVoucherCode,
-                tindakan: document.getElementById('prev-tindakan').textContent,
-                hargaDiskon: Number(document.getElementById('input-harga-diskon').value) || 0,
-                expired: document.getElementById('input-expired').value
+        // Helper aman untuk mengambil data voucher aktif di layar preview
+        function getActivePreviewVoucherData() {
+            if (selectedPreviewVoucher) return selectedPreviewVoucher;
+            return {
+                code: currentVoucherCode || document.getElementById('prev-kode')?.textContent || 'SHN-UMU-0001',
+                nama: '',
+                wa: '',
+                tindakan: document.getElementById('prev-tindakan')?.textContent || 'Tindakan Medis',
+                hargaVoucher: Number(document.getElementById('input-harga-voucher')?.value) || 0,
+                hargaDiskon: Number(document.getElementById('input-harga-diskon')?.value) || 0,
+                expired: document.getElementById('input-expired')?.value || ''
             };
+        }
+
+        // 8B. Cetak Stiker Thermal Ukuran 50 x 30 mm (Landscape) dengan Barcode 13 x 13 mm
+        function printThermalVoucher() {
+            const activeData = getActivePreviewVoucherData();
 
             document.getElementById('thermal-kode').textContent = activeData.code;
             document.getElementById('thermal-tindakan').textContent = activeData.tindakan;
@@ -1357,10 +1423,11 @@
 
             const thermalQrEl = document.getElementById('thermal-qrcode');
             thermalQrEl.innerHTML = '';
+            const claimUrl = `${PUBLIC_CLAIM_BASE_URL}?code=${encodeURIComponent(activeData.code)}`;
             new QRCode(thermalQrEl, {
-                text: `SHANAYA-VOUCHER:${activeData.code}`,
-                width: 28,
-                height: 28,
+                text: claimUrl,
+                width: 49,
+                height: 49,
                 colorDark: "#000000",
                 colorLight: "#FFFFFF",
                 correctLevel: QRCode.CorrectLevel.L
@@ -1376,29 +1443,30 @@
 
             document.documentElement.classList.add('print-thermal-html');
             document.body.classList.add('print-thermal-mode');
-            showToast(`Menyiapkan cetakan stiker Thermal Landscape 50 × 30 mm (${activeData.code})...`, 'info');
+            showToast('Menyiapkan cetak thermal 50 × 30 mm (Barcode 13×13 mm)...', 'info');
 
-            const cleanupThermal = () => {
+            const cleanupThermalMode = () => {
                 document.documentElement.classList.remove('print-thermal-html');
                 document.body.classList.remove('print-thermal-mode');
                 if (dynamicStyle) dynamicStyle.remove();
-                window.removeEventListener('afterprint', cleanupThermal);
+                window.removeEventListener('afterprint', cleanupThermalMode);
             };
-            window.addEventListener('afterprint', cleanupThermal);
+            window.addEventListener('afterprint', cleanupThermalMode);
 
             setTimeout(() => {
                 window.print();
-            }, 350);
+            }, 300);
         }
 
+        // 9. Export PDF Ukuran Presisi 15 x 7 cm (Landscape)
         async function exportVoucherPDF(silent = false) {
             const element = document.getElementById('voucher-card');
             const scaleBox = document.getElementById('voucher-scale-box');
             const prevTransform = scaleBox ? scaleBox.style.transform : '';
             if (scaleBox) scaleBox.style.transform = 'scale(1)';
 
-            const activeCode = selectedPreviewVoucher ? selectedPreviewVoucher.code : currentVoucherCode;
-            const filename = `Voucher_${activeCode}_Klinik_Shanaya.pdf`;
+            const activeData = getActivePreviewVoucherData();
+            const filename = `Voucher_${activeData.code}_Klinik_Shanaya.pdf`;
 
             const opt = {
                 margin: 0,
@@ -1423,24 +1491,16 @@
             }
         }
 
+        // 10. Export PDF & Kirim Langsung ke WhatsApp Pasien
         async function sendPDFToWhatsApp() {
-            const activeData = selectedPreviewVoucher || {
-                code: currentVoucherCode,
-                nama: '',
-                wa: '',
-                tindakan: document.getElementById('prev-tindakan').textContent,
-                hargaVoucher: Number(document.getElementById('input-harga-voucher').value) || 0,
-                hargaDiskon: Number(document.getElementById('input-harga-diskon').value) || 0,
-                expired: document.getElementById('input-expired').value
-            };
+            const activeData = getActivePreviewVoucherData();
 
             const filename = await exportVoucherPDF(true);
             if (!filename) return;
 
             const expText = formatTanggalIndo(activeData.expired);
             const sapaan = activeData.nama ? `Halo *${activeData.nama}*,` : `Halo Sahabat Sehat Shanaya,`;
-            const appBaseUrl = window.location.origin + window.location.pathname;
-            const claimLink = `${appBaseUrl}?code=${encodeURIComponent(activeData.code)}`;
+            const claimLink = `${PUBLIC_CLAIM_BASE_URL}?code=${encodeURIComponent(activeData.code)}`;
 
             const message = 
 `${sapaan}
@@ -1452,7 +1512,7 @@ Berikut adalah *Voucher Tindakan Medis* dari *Klinik Utama Shanaya Purwakarta*:
 • *Harga Diskon:* ${formatRupiah(activeData.hargaDiskon)}
 • *Berlaku s/d:* ${expText}
 
-*Link Klaim Cepat:*
+*Untuk claim bisa scan QR atau gunakan link berikut:*
 ${claimLink}
 
 _(File PDF Voucher telah diunduh: *${filename}*, silakan lampirkan pada chat ini)_
@@ -1485,7 +1545,7 @@ Terima kasih & sehat selalu!`;
         // =========================================================
         function handlePasienLookup(val) {
             const cleanCode = val.trim().toUpperCase();
-            if (cleanCode.length >= 6) {
+            if (cleanCode.length >= 10) {
                 lookupPasienVoucher();
             } else if (cleanCode.length === 0) {
                 resetPasienBox();
@@ -1506,21 +1566,37 @@ Terima kasih & sehat selalu!`;
             `;
         }
 
+        function extractVoucherCode(rawInput) {
+            let cleaned = (rawInput || '').trim();
+            if (cleaned.includes('code=')) {
+                try {
+                    const urlObj = new URL(cleaned);
+                    const c = urlObj.searchParams.get('code');
+                    if (c) cleaned = c;
+                } catch (_) {
+                    const match = cleaned.match(/code=([^&\s]+)/i);
+                    if (match) cleaned = decodeURIComponent(match[1]);
+                }
+            }
+            return cleaned.replace(/^SHANAYA-VOUCHER:/i, '').trim().toUpperCase();
+        }
+
         async function lookupPasienVoucher() {
-            const raw = document.getElementById('pasien-claim-input').value.trim().toUpperCase();
-            const code = raw.replace('SHANAYA-VOUCHER:', '').trim();
+            const raw = document.getElementById('pasien-claim-input').value;
+            const code = extractVoucherCode(raw);
             if (!code) {
                 showToast('Silakan masukkan kode voucher Anda terlebih dahulu.', 'error');
                 return;
             }
+            document.getElementById('pasien-claim-input').value = code;
 
             const box = document.getElementById('pasien-result-box');
 
             if (supabaseClient) {
-                box.className = 'rounded-2xl border-2 border-dashed border-sky-200 p-6 text-center bg-sky-50/40 transition-all';
+                box.className = 'rounded-2xl border-2 border-sky-200 bg-sky-50/40 p-6 text-center transition-all';
                 box.innerHTML = `
-                    <i class="fa-solid fa-spinner fa-spin text-2xl text-shanaya-blue mb-2"></i>
-                    <p class="text-xs font-semibold text-slate-600">Memeriksa kode voucher <span class="font-mono font-bold">${code}</span>...</p>
+                    <i class="fa-solid fa-circle-notch fa-spin text-2xl text-shanaya-blue mb-2"></i>
+                    <p class="text-xs font-semibold text-slate-600">Memeriksa kode <span class="font-mono font-bold">${code}</span> di server klinik...</p>
                 `;
                 try {
                     const { data, error } = await supabaseClient
@@ -1528,14 +1604,18 @@ Terima kasih & sehat selalu!`;
                         .select('*')
                         .eq('code', code)
                         .maybeSingle();
+
                     if (!error && data) {
                         const mapped = mapDbRowToVoucher(data);
-                        const idx = vouchers.findIndex(v => v.code.toUpperCase() === mapped.code.toUpperCase());
+                        const idx = vouchers.findIndex(v => v.code === mapped.code);
                         if (idx > -1) vouchers[idx] = mapped;
                         else vouchers.unshift(mapped);
+                        localStorage.setItem('shanaya_vouchers_v3', JSON.stringify(vouchers));
+                    } else if (error) {
+                        console.error('Supabase lookup error:', error);
                     }
                 } catch (e) {
-                    console.warn('Supabase lookup fallback:', e);
+                    console.error('Supabase lookup exception:', e);
                 }
             }
 
@@ -1618,6 +1698,7 @@ Terima kasih & sehat selalu!`;
                 return;
             }
 
+            // Status: DITERBITKAN -> Pasien isi Nama, NIK KTP, WA & Alamat lalu konfirmasi Claim
             box.className = 'rounded-2xl border-2 border-sky-300 bg-white p-5 sm:p-6 text-left shadow-sm transition-all';
             box.innerHTML = `
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
@@ -1694,6 +1775,8 @@ Terima kasih & sehat selalu!`;
             vouchers[idx].claimedAt = new Date().toLocaleString('id-ID');
 
             await upsertVoucherToCloud(vouchers[idx]);
+
+            localStorage.setItem('shanaya_vouchers_v3', JSON.stringify(vouchers));
             updateBadgeCount();
             renderKasirClaimedQueue();
             await lookupPasienVoucher();
@@ -1731,57 +1814,12 @@ Mohon konfirmasi untuk jadwal tindakan di klinik. Terima kasih!`;
             window.open(waUrl, '_blank');
         }
 
-        // Pengaturan Admin (Supabase, Nomor WA Admin & Password)
-        function openAdminSettingsModal() {
-            document.getElementById('setting-sb-url').value = supabaseUrl;
-            document.getElementById('setting-sb-key').value = supabaseAnonKey;
-            document.getElementById('setting-admin-wa').value = adminWhatsappNumber;
-            document.getElementById('new-admin-pwd').value = '';
-            document.getElementById('change-pwd-modal').classList.remove('hidden');
-        }
-
-        function closeAdminSettingsModal() {
-            document.getElementById('change-pwd-modal').classList.add('hidden');
-        }
-
-        async function saveAdminSettings(e) {
-            e.preventDefault();
-            const newSbUrl = document.getElementById('setting-sb-url').value.trim();
-            const newSbKey = document.getElementById('setting-sb-key').value.trim();
-            const newWa = document.getElementById('setting-admin-wa').value.trim();
-            const newPwd = document.getElementById('new-admin-pwd').value.trim();
-
-            if (!newWa) {
-                showToast('Nomor WhatsApp Admin tidak boleh kosong.', 'error');
-                return;
-            }
-
-            supabaseUrl = newSbUrl;
-            supabaseAnonKey = newSbKey;
-            localStorage.setItem('shanaya_sb_url', supabaseUrl);
-            localStorage.setItem('shanaya_sb_key', supabaseAnonKey);
-
-            adminWhatsappNumber = newWa;
-            localStorage.setItem('shanaya_admin_wa', adminWhatsappNumber);
-
-            if (newPwd.length >= 4) {
-                adminPassword = newPwd;
-                localStorage.setItem('shanaya_admin_pwd', adminPassword);
-            }
-
-            closeAdminSettingsModal();
-            const connected = await initSupabaseConnection(true);
-            if (!connected && !supabaseUrl) {
-                showToast('Pengaturan Admin & WhatsApp berhasil disimpan!', 'success');
-            }
-        }
-
         // =========================================================
-        // TAHAP 3 PRD: VALIDASI KASIR
+        // TAHAP 3 PRD: KASIR VALIDASI VOUCHER (DALAM HALAMAN ADMIN)
         // =========================================================
         function handleAutoValidateInput(val) {
             const cleanCode = val.trim().toUpperCase();
-            if (cleanCode.length >= 6) {
+            if (cleanCode.length >= 10) {
                 runAutoValidation(cleanCode);
             } else if (cleanCode.length === 0) {
                 resetValidationBox();
@@ -1812,12 +1850,28 @@ Mohon konfirmasi untuk jadwal tindakan di klinik. Terima kasih!`;
         }
 
         async function runAutoValidation(rawInput) {
-            const code = rawInput.replace('SHANAYA-VOUCHER:', '').trim().toUpperCase();
+            const code = extractVoucherCode(rawInput);
             document.getElementById('validate-input').value = code;
             const box = document.getElementById('validation-result-box');
 
             if (supabaseClient) {
-                await syncFromDatabase(false);
+                try {
+                    const { data, error } = await supabaseClient
+                        .from('vouchers')
+                        .select('*')
+                        .eq('code', code)
+                        .maybeSingle();
+
+                    if (!error && data) {
+                        const mapped = mapDbRowToVoucher(data);
+                        const idx = vouchers.findIndex(v => v.code === mapped.code);
+                        if (idx > -1) vouchers[idx] = mapped;
+                        else vouchers.unshift(mapped);
+                        localStorage.setItem('shanaya_vouchers_v3', JSON.stringify(vouchers));
+                    }
+                } catch (e) {
+                    console.error('Supabase validation lookup error:', e);
+                }
             }
 
             const found = vouchers.find(v => v.code.toUpperCase() === code);
@@ -1851,10 +1905,12 @@ Mohon konfirmasi untuk jadwal tindakan di klinik. Terima kasih!`;
                             </div>
                         </div>
                     </div>
-                    <p class="text-xs text-amber-900 mb-3">Pasien perlu melakukan <strong>Claim Voucher</strong> terlebih dahulu di Portal Pasien sebelum divalidasi Kasir.</p>
-                    <button type="button" onclick="goToPasienClaim('${found.code}')" class="px-3.5 py-2 bg-shanaya-blue hover:bg-sky-600 text-white text-xs font-bold rounded-xl transition">
-                        Buka Portal Klaim Pasien
-                    </button>
+                    <p class="text-xs text-amber-900 mb-3">Sesuai alur PRD, pasien perlu melakukan <strong>Claim Voucher</strong> terlebih dahulu sebelum divalidasi Kasir.</p>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="goToPasienClaim('${found.code}')" class="px-3.5 py-2 bg-shanaya-blue hover:bg-sky-600 text-white text-xs font-bold rounded-xl transition">
+                            Buka Portal Klaim Pasien
+                        </button>
+                    </div>
                 `;
                 return;
             }
@@ -1897,6 +1953,7 @@ Mohon konfirmasi untuk jadwal tindakan di klinik. Terima kasih!`;
                 return;
             }
 
+            // DIKLAIM_PASIEN & VALID -> SIAP DIVALIDASI KASIR
             box.className = 'rounded-2xl border-2 border-emerald-400 bg-emerald-50/70 p-6 text-left shadow-sm transition-all';
             box.innerHTML = `
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200 pb-3 mb-4">
@@ -1950,6 +2007,8 @@ Mohon konfirmasi untuk jadwal tindakan di klinik. Terima kasih!`;
             vouchers[idx].usedAt = new Date().toLocaleString('id-ID');
 
             await upsertVoucherToCloud(vouchers[idx]);
+
+            localStorage.setItem('shanaya_vouchers_v3', JSON.stringify(vouchers));
             updateBadgeCount();
             renderKasirClaimedQueue();
             await runAutoValidation(code);
@@ -1989,6 +2048,7 @@ Mohon konfirmasi untuk jadwal tindakan di klinik. Terima kasih!`;
         // 12. Render Riwayat / Data Voucher (Admin Monitoring)
         function renderVoucherHistory() {
             const container = document.getElementById('history-list-container');
+            if (!container) return;
             const query = (document.getElementById('search-history')?.value || '').toLowerCase();
 
             const filtered = vouchers.filter(v =>
@@ -2052,8 +2112,9 @@ Mohon konfirmasi untuk jadwal tindakan di klinik. Terima kasih!`;
         }
 
         async function deleteVoucher(code) {
-            vouchers = vouchers.filter(v => v.code !== code);
             await deleteVoucherFromCloud(code);
+            vouchers = vouchers.filter(v => v.code !== code);
+            localStorage.setItem('shanaya_vouchers_v3', JSON.stringify(vouchers));
             updateBadgeCount();
             renderKasirClaimedQueue();
             renderVoucherHistory();
@@ -2081,6 +2142,15 @@ Mohon konfirmasi untuk jadwal tindakan di klinik. Terima kasih!`;
             switchTab('pasien');
             document.getElementById('pasien-claim-input').value = code;
             lookupPasienVoucher();
+        }
+
+        function goToKasirValidate(code) {
+            pendingAdminSubTab = 'kasir';
+            switchTab('admin');
+            if (isAdminAuthenticated) {
+                switchAdminSubTab('kasir');
+                runAutoValidation(code);
+            }
         }
 
         function refreshAdminVoucherDropdown() {
@@ -2233,6 +2303,7 @@ Mohon konfirmasi untuk jadwal tindakan di klinik. Terima kasih!`;
             }
         }
 
+        // Penyesuaian skala otomatis agar preview 15x7cm tampil penuh tanpa terpotong di layar sempit
         function adjustVoucherPreviewScale() {
             const stage = document.getElementById('voucher-preview-stage');
             const scaleBox = document.getElementById('voucher-scale-box');
@@ -2282,6 +2353,56 @@ Mohon konfirmasi untuk jadwal tindakan di klinik. Terima kasih!`;
             }
         }
 
+        function openAdminSettingsModal() {
+            document.getElementById('setting-sb-url').value = supabaseUrl;
+            document.getElementById('setting-sb-key').value = supabaseKey;
+            document.getElementById('setting-admin-wa').value = adminWhatsappNumber;
+            document.getElementById('new-admin-pwd').value = '';
+            updateConnectionBadge(isCloudConnected);
+            document.getElementById('change-pwd-modal').classList.remove('hidden');
+        }
+
+        function closeAdminSettingsModal() {
+            document.getElementById('change-pwd-modal').classList.add('hidden');
+        }
+
+        async function saveAdminSettings(e) {
+            e.preventDefault();
+            const newSbUrl = document.getElementById('setting-sb-url').value.trim();
+            const newSbKey = document.getElementById('setting-sb-key').value.trim();
+            const newWa = document.getElementById('setting-admin-wa').value.trim();
+            const newPwd = document.getElementById('new-admin-pwd').value.trim();
+
+            if (!newWa) {
+                showToast('Nomor WhatsApp Admin tidak boleh kosong.', 'error');
+                return;
+            }
+
+            supabaseUrl = newSbUrl;
+            supabaseKey = newSbKey;
+            localStorage.setItem('shanaya_sb_url', supabaseUrl);
+            localStorage.setItem('shanaya_sb_key', supabaseKey);
+
+            adminWhatsappNumber = newWa;
+            localStorage.setItem('shanaya_admin_wa', adminWhatsappNumber);
+
+            if (newPwd.length >= 4) {
+                adminPassword = newPwd;
+                localStorage.setItem('shanaya_admin_pwd', adminPassword);
+            }
+
+            closeAdminSettingsModal();
+
+            if (supabaseUrl && supabaseKey) {
+                showToast('Menghubungkan ke Supabase...', 'info');
+                await initSupabase();
+            } else {
+                supabaseClient = null;
+                updateConnectionBadge(false);
+                showToast('Pengaturan disimpan (Mode Lokal).', 'success');
+            }
+        }
+
         function updateBadgeCount() {
             const badge = document.getElementById('badge-count');
             if (badge) badge.textContent = vouchers.length;
@@ -2297,7 +2418,7 @@ Mohon konfirmasi untuk jadwal tindakan di klinik. Terima kasih!`;
             const expDate = document.getElementById('input-expired').value;
             const samples = [
                 {
-                    code: 'SHN-PEM-0098',
+                    code: 'SHN-UMU-0001',
                     nama: '',
                     nik: '',
                     alamat: '',
@@ -2312,7 +2433,7 @@ Mohon konfirmasi untuk jadwal tindakan di klinik. Terima kasih!`;
                     usedAt: null
                 },
                 {
-                    code: 'SHN-SCA-0099',
+                    code: 'SHN-SCA-0001',
                     nama: 'Dewi Lestari',
                     nik: '3214015508950002',
                     alamat: 'Jl. Veteran No. 45, Nagri Kaler, Kec. Purwakarta',
@@ -2334,10 +2455,12 @@ Mohon konfirmasi untuk jadwal tindakan di klinik. Terima kasih!`;
                     await upsertVoucherToCloud(s);
                 }
             }
+            localStorage.setItem('shanaya_vouchers_v3', JSON.stringify(vouchers));
             updateBadgeCount();
             renderKasirClaimedQueue();
             renderVoucherHistory();
-            showToast('2 data contoh berhasil ditambahkan!', 'success');
+            refreshAdminVoucherDropdown();
+            showToast('2 data contoh (kode khusus per tindakan) berhasil ditambahkan!', 'success');
         }
 
         // 14. Custom Toast Notification
