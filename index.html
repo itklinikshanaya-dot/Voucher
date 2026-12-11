@@ -129,10 +129,16 @@
             overflow: hidden;
         }
 
-        .thermal-label-50x30 img,
         .thermal-label-50x30 canvas {
-            width: 19mm !important;
-            height: 19mm !important;
+            display: none !important;
+        }
+
+        .thermal-label-50x30 img {
+            width: 13mm !important;
+            height: 13mm !important;
+            max-width: 13mm !important;
+            max-height: 13mm !important;
+            object-fit: contain !important;
             display: block !important;
             margin: 0 auto !important;
         }
@@ -674,9 +680,9 @@
                         </div>
 
                         <!-- Kolom Kanan: QR Code Validasi -->
-                        <div style="width: 20mm; shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;">
-                            <div id="thermal-qrcode" style="width: 19mm; height: 19mm; display: flex; align-items: center; justify-content: center;"></div>
-                            <span style="font-size: 4pt; font-weight: 700; margin-top: 0.5mm; letter-spacing: 0.2px;">SCAN VALIDASI</span>
+                        <div style="width: 15mm; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;">
+                            <div id="thermal-qrcode" style="width: 13mm; height: 13mm; display: flex; align-items: center; justify-content: center; overflow: hidden;"></div>
+                            <span style="font-size: 4pt; font-weight: 700; margin-top: 0.6mm; letter-spacing: 0.2px; white-space: nowrap;">SCAN VALIDASI</span>
                         </div>
                     </div>
                 </div>
@@ -1353,8 +1359,8 @@
             thermalQrEl.innerHTML = '';
             new QRCode(thermalQrEl, {
                 text: `SHANAYA-VOUCHER:${activeData.code}`,
-                width: 120,
-                height: 120,
+                width: 52,
+                height: 52,
                 colorDark: "#000000",
                 colorLight: "#FFFFFF",
                 correctLevel: QRCode.CorrectLevel.M
