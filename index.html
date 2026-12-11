@@ -113,12 +113,14 @@
            DESAIN STIKER THERMAL 30 MM x 50 MM (PORTRAIT LABEL)
            ========================================================= */
         .thermal-label-30x50 {
-            width: 28mm;
-            height: 48mm;
+            width: 27mm;
+            max-width: 100%;
+            height: 47mm;
+            max-height: 100%;
             background: #ffffff;
             color: #000000;
             box-sizing: border-box;
-            padding: 1.2mm 1.2mm;
+            padding: 1mm 1.2mm;
             margin: 0 auto;
             display: flex;
             flex-direction: column;
@@ -147,11 +149,10 @@
            PENGATURAN CETAK FISIK PRESISI 15 CM X 7 CM & THERMAL 30x50 MM
            ========================================================= */
         @media print {
-            body * {
+            /* MODE CETAK KARTU VOUCHER 15 CM x 7 CM */
+            body:not(.print-thermal-mode) * {
                 visibility: hidden;
             }
-
-            /* MODE CETAK KARTU VOUCHER 15 CM x 7 CM */
             body:not(.print-thermal-mode) {
                 width: 15cm !important;
                 height: 7cm !important;
@@ -194,14 +195,18 @@
             /* MODE CETAK STIKER THERMAL 30 MM x 50 MM (PORTRAIT) */
             html.print-thermal-html,
             body.print-thermal-mode {
-                width: 30mm !important;
-                height: 50mm !important;
-                max-width: 30mm !important;
-                max-height: 50mm !important;
+                width: 100% !important;
+                height: 100% !important;
                 margin: 0 !important;
                 padding: 0 !important;
                 background: #ffffff !important;
                 overflow: hidden !important;
+            }
+            body.print-thermal-mode > *:not(main),
+            body.print-thermal-mode main > *:not(#tab-admin),
+            body.print-thermal-mode #tab-admin > *:not(#admin-dashboard-panel),
+            body.print-thermal-mode #admin-dashboard-panel > *:not(#thermal-print-wrapper) {
+                display: none !important;
             }
             body.print-thermal-mode #thermal-print-wrapper,
             body.print-thermal-mode #thermal-print-wrapper * {
@@ -212,18 +217,19 @@
                 align-items: center !important;
                 justify-content: center !important;
                 position: fixed !important;
-                left: 0 !important;
-                top: 0 !important;
-                width: 30mm !important;
-                height: 50mm !important;
+                inset: 0 !important;
+                width: 100vw !important;
+                height: 100vh !important;
                 margin: 0 !important;
                 padding: 0 !important;
                 background: #ffffff !important;
                 box-sizing: border-box !important;
             }
             body.print-thermal-mode .thermal-label-30x50 {
-                width: 28mm !important;
-                height: 48mm !important;
+                width: 27mm !important;
+                max-width: 94vw !important;
+                height: 47mm !important;
+                max-height: 96vh !important;
                 border: none !important;
             }
 
@@ -658,32 +664,32 @@
                 <div id="thermal-print-wrapper" class="hidden">
                     <div class="thermal-label-30x50">
                         <!-- Header Klinik -->
-                        <div style="width: 100%; border-bottom: 0.28mm solid #000; padding-bottom: 0.6mm;">
-                            <div style="font-size: 5.2pt; font-weight: 800; line-height: 1.08;">KLINIK UTAMA SHANAYA</div>
-                            <div style="font-size: 4pt; font-weight: 700; line-height: 1.05;">PURWAKARTA &bull; VOUCHER</div>
+                        <div style="width: 100%; border-bottom: 0.25mm solid #000; padding-bottom: 0.5mm;">
+                            <div style="font-size: 4.8pt; font-weight: 800; line-height: 1.08; letter-spacing: -0.1pt;">KLINIK UTAMA SHANAYA</div>
+                            <div style="font-size: 3.8pt; font-weight: 700; line-height: 1.05;">PURWAKARTA &bull; VOUCHER</div>
                         </div>
 
                         <!-- QR Code 13x13 mm di Tengah -->
-                        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0.6mm 0;">
+                        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0.5mm 0;">
                             <div id="thermal-qrcode" style="width: 13mm; height: 13mm; display: flex; align-items: center; justify-content: center; overflow: hidden;"></div>
-                            <span style="font-size: 3.3pt; font-weight: 800; margin-top: 0.4mm; line-height: 1.05;">SCAN / LINK CLAIM</span>
+                            <span style="font-size: 3.2pt; font-weight: 800; margin-top: 0.35mm; line-height: 1.05;">SCAN / LINK CLAIM</span>
                         </div>
 
                         <!-- Kotak Kode Voucher Khusus Tindakan -->
-                        <div style="width: 100%; border: 0.28mm solid #000; padding: 0.45mm 0.5mm; border-radius: 0.7mm; text-align: center;">
-                            <div id="thermal-kode" style="font-family: monospace; font-size: 6.2pt; font-weight: 800; line-height: 1.05; white-space: nowrap;">SHN-UMU-0001</div>
+                        <div style="width: 100%; border: 0.25mm solid #000; padding: 0.4mm 0.4mm; border-radius: 0.6mm; text-align: center; box-sizing: border-box;">
+                            <div id="thermal-kode" style="font-family: monospace; font-size: 5.8pt; font-weight: 800; line-height: 1.05; white-space: nowrap;">SHN-UMU-0001</div>
                         </div>
 
                         <!-- Tindakan & Harga Diskon -->
-                        <div style="width: 100%; line-height: 1.1; margin-top: 0.4mm;">
-                            <div id="thermal-tindakan" style="font-size: 4.6pt; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Tindakan Medis</div>
-                            <div id="thermal-harga" style="font-size: 5.5pt; font-weight: 800; margin-top: 0.2mm;">Rp 75.000</div>
+                        <div style="width: 100%; line-height: 1.1; margin-top: 0.35mm;">
+                            <div id="thermal-tindakan" style="font-size: 4.4pt; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Tindakan Medis</div>
+                            <div id="thermal-harga" style="font-size: 5.3pt; font-weight: 800; margin-top: 0.2mm;">Rp 75.000</div>
                         </div>
 
                         <!-- Footer Masa Berlaku & Link Claim -->
-                        <div style="width: 100%; font-size: 3.6pt; font-weight: 700; line-height: 1.1; border-top: 0.2mm dotted #000; padding-top: 0.4mm;">
+                        <div style="width: 100%; font-size: 3.5pt; font-weight: 700; line-height: 1.1; border-top: 0.2mm dotted #000; padding-top: 0.35mm;">
                             <div>Exp: <span id="thermal-expired">31 Des 2026</span></div>
-                            <div style="font-size: 3.1pt; font-weight: 600; margin-top: 0.15mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">vouchershanaya.vercel.app</div>
+                            <div style="font-size: 3pt; font-weight: 600; margin-top: 0.15mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">vouchershanaya.vercel.app</div>
                         </div>
                     </div>
                 </div>
