@@ -110,35 +110,35 @@
         .perforation-vertical::after { bottom: -18px; }
 
         /* =========================================================
-           DESAIN STIKER THERMAL 30 MM x 50 MM (PORTRAIT LABEL)
+           DESAIN STIKER THERMAL 50 MM x 30 MM (LANDSCAPE LABEL)
            ========================================================= */
-        .thermal-label-30x50 {
-            width: 28mm;
-            height: 48mm;
+        .thermal-label-50x30 {
+            width: 48mm;
+            height: 28mm;
             background: #ffffff;
             color: #000000;
             box-sizing: border-box;
             padding: 1.2mm 1.5mm;
             margin: 0 auto;
             display: flex;
-            flex-direction: column;
+            flex-direction: row;
             align-items: center;
             justify-content: space-between;
-            text-align: center;
+            gap: 1.5mm;
             font-family: 'Inter', sans-serif;
             overflow: hidden;
         }
 
-        .thermal-label-30x50 img,
-        .thermal-label-30x50 canvas {
-            width: 15.5mm !important;
-            height: 15.5mm !important;
+        .thermal-label-50x30 img,
+        .thermal-label-50x30 canvas {
+            width: 19mm !important;
+            height: 19mm !important;
             display: block !important;
             margin: 0 auto !important;
         }
 
         /* =========================================================
-           PENGATURAN CETAK FISIK PRESISI 15 CM X 7 CM & THERMAL 30x50 MM
+           PENGATURAN CETAK FISIK PRESISI 15 CM X 7 CM & THERMAL 50x30 MM
            ========================================================= */
         @media print {
             body * {
@@ -185,13 +185,13 @@
                 background-color: #ffffff !important;
             }
 
-            /* MODE CETAK STIKER THERMAL 30 MM x 50 MM */
+            /* MODE CETAK STIKER THERMAL 50 MM x 30 MM (LANDSCAPE) */
             html.print-thermal-html,
             body.print-thermal-mode {
-                width: 30mm !important;
-                height: 50mm !important;
-                max-width: 30mm !important;
-                max-height: 50mm !important;
+                width: 50mm !important;
+                height: 30mm !important;
+                max-width: 50mm !important;
+                max-height: 30mm !important;
                 margin: 0 !important;
                 padding: 0 !important;
                 background: #ffffff !important;
@@ -208,16 +208,16 @@
                 position: fixed !important;
                 left: 0 !important;
                 top: 0 !important;
-                width: 30mm !important;
-                height: 50mm !important;
+                width: 50mm !important;
+                height: 30mm !important;
                 margin: 0 !important;
                 padding: 0 !important;
                 background: #ffffff !important;
                 box-sizing: border-box !important;
             }
-            body.print-thermal-mode .thermal-label-30x50 {
-                width: 28mm !important;
-                height: 48mm !important;
+            body.print-thermal-mode .thermal-label-50x30 {
+                width: 48mm !important;
+                height: 28mm !important;
                 border: none !important;
             }
 
@@ -379,7 +379,7 @@
                                     <span>Mode Lokal</span>
                                 </span>
                             </div>
-                            <p class="text-[11px] text-slate-500">Input Voucher, Cetak 15×7 cm / Thermal 30×50 mm & Validasi Kasir</p>
+                            <p class="text-[11px] text-slate-500">Input Voucher, Cetak 15×7 cm / Thermal 50×30 mm & Validasi Kasir</p>
                         </div>
                     </div>
 
@@ -505,14 +505,14 @@
                     </div>
                 </div>
 
-                <!-- SUB-TAB ADMIN 2: LIVE PREVIEW, CETAK (15x7 CM & THERMAL 30x50 MM) & KIRIM WA -->
+                <!-- SUB-TAB ADMIN 2: LIVE PREVIEW, CETAK (15x7 CM & THERMAL 50x30 MM) & KIRIM WA -->
                 <div id="admin-subtab-cetak" class="hidden max-w-2xl mx-auto flex flex-col items-center">
                     
                     <!-- Pilih Voucher dari Database untuk Dicetak -->
                     <div class="no-print w-full bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                         <div class="flex items-center gap-2 text-xs font-semibold text-slate-700">
                             <i class="fa-solid fa-ruler-horizontal text-shanaya-blue"></i>
-                            <span>Ukuran: <strong class="text-sky-700">15×7 cm</strong> / <strong class="text-amber-700">Thermal 30×50 mm</strong></span>
+                            <span>Ukuran: <strong class="text-sky-700">15×7 cm</strong> / <strong class="text-amber-700">Thermal 50×30 mm</strong></span>
                         </div>
                         <div class="flex items-center gap-2 w-full sm:w-auto">
                             <label for="admin-select-voucher" class="text-xs font-semibold text-slate-500 shrink-0">Pilih Voucher:</label>
@@ -615,14 +615,7 @@
                                                 Terbit: 10/12/2026
                                             </span>
                                         </div>
-                                    </div>
-
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Tombol Aksi: Cetak 15x7cm, Cetak Thermal 30x50mm, Export PDF, Kirim Langsung ke WhatsApp -->
+                    <!-- Tombol Aksi: Cetak 15x7cm, Cetak Thermal 50x30mm, Export PDF, Kirim Langsung ke WhatsApp -->
                     <div class="no-print w-full mt-4 space-y-2.5 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                             <button type="button" onclick="printVoucher()" class="flex items-center justify-center gap-1.5 px-3 py-3 bg-slate-50 hover:bg-sky-50 text-slate-800 border border-sky-200 text-xs font-bold rounded-xl shadow-xs transition active:scale-[0.98]">
@@ -631,7 +624,7 @@
                             </button>
                             <button type="button" onclick="printThermalVoucher()" class="flex items-center justify-center gap-1.5 px-3 py-3 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold rounded-xl shadow-xs transition active:scale-[0.98]">
                                 <i class="fa-solid fa-receipt text-amber-600"></i>
-                                <span>Thermal (30×50 mm)</span>
+                                <span>Thermal (50×30 mm)</span>
                             </button>
                             <button type="button" onclick="exportVoucherPDF(false)" class="flex items-center justify-center gap-1.5 px-3 py-3 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl shadow-sm transition active:scale-[0.98]">
                                 <i class="fa-solid fa-file-pdf"></i>
@@ -644,32 +637,39 @@
                             <span>Export PDF & Kirim Langsung ke WhatsApp Pasien</span>
                         </button>
                         <p class="text-[11px] text-center text-slate-500">
-                            Tersedia cetak kartu <strong>15×7 cm</strong> maupun stiker label <strong>Thermal 30×50 mm</strong> dengan QR Code & kode khusus tindakan.
+                            Tersedia cetak kartu <strong>15×7 cm</strong> maupun stiker label <strong>Thermal 50×30 mm (Landscape)</strong> dengan QR Code & kode khusus tindakan.
                         </p>
                     </div>
                 </div>
 
-                <!-- AREA CETAK TERSEMBUNYI KHUSUS THERMAL 30 x 50 MM -->
+                <!-- AREA CETAK TERSEMBUNYI KHUSUS THERMAL 50 x 30 MM (LANDSCAPE) -->
                 <div id="thermal-print-wrapper" class="hidden">
-                    <div class="thermal-label-30x50">
-                        <div style="width: 100%; border-bottom: 0.25mm solid #000; padding-bottom: 0.6mm;">
-                            <div style="font-size: 5.8pt; font-weight: 800; letter-spacing: 0.1px; line-height: 1.08;">KLINIK UTAMA SHANAYA</div>
-                            <div style="font-size: 4.5pt; font-weight: 700; line-height: 1.1; margin-top: 0.2mm;">PURWAKARTA &bull; VOUCHER</div>
+                    <div class="thermal-label-50x30">
+                        <!-- Kolom Kiri: Info Klinik, Kode, Tindakan, Harga & Berlaku -->
+                        <div style="flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: space-between; text-align: left; padding-right: 1mm; border-right: 0.2mm dashed #000;">
+                            <div style="border-bottom: 0.25mm solid #000; padding-bottom: 0.5mm;">
+                                <div style="font-size: 5.5pt; font-weight: 800; line-height: 1.05; white-space: nowrap;">KLINIK UTAMA SHANAYA</div>
+                                <div style="font-size: 4.3pt; font-weight: 700; line-height: 1.05;">PURWAKARTA &bull; VOUCHER</div>
+                            </div>
+
+                            <div style="border: 0.28mm solid #000; padding: 0.5mm 0.8mm; border-radius: 0.7mm; text-align: center; margin: 0.5mm 0;">
+                                <div id="thermal-kode" style="font-family: monospace; font-size: 6.8pt; font-weight: 800; line-height: 1.05; white-space: nowrap;">SHN-UMU-0001</div>
+                            </div>
+
+                            <div style="line-height: 1.1;">
+                                <div id="thermal-tindakan" style="font-size: 5pt; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Tindakan Medis</div>
+                                <div id="thermal-harga" style="font-size: 5.8pt; font-weight: 800; margin-top: 0.2mm;">Rp 75.000</div>
+                            </div>
+
+                            <div style="font-size: 4.3pt; font-weight: 700; line-height: 1.05; border-top: 0.2mm dotted #000; padding-top: 0.4mm;">
+                                Exp: <span id="thermal-expired">31 Des 2026</span>
+                            </div>
                         </div>
 
-                        <div id="thermal-qrcode" style="width: 15.5mm; height: 15.5mm; display: flex; align-items: center; justify-content: center; margin: 0.4mm auto;"></div>
-
-                        <div style="width: 100%; border: 0.28mm solid #000; padding: 0.6mm 0.4mm; border-radius: 0.8mm; box-sizing: border-box;">
-                            <div id="thermal-kode" style="font-family: monospace; font-size: 6.8pt; font-weight: 800; letter-spacing: 0px; line-height: 1.05; white-space: nowrap;">SHN-UMU-0001</div>
-                        </div>
-
-                        <div style="width: 100%; line-height: 1.12;">
-                            <div id="thermal-tindakan" style="font-size: 5pt; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Tindakan Medis</div>
-                            <div id="thermal-harga" style="font-size: 5.5pt; font-weight: 800; margin-top: 0.2mm;">Rp 75.000</div>
-                        </div>
-
-                        <div style="width: 100%; border-top: 0.2mm dashed #000; padding-top: 0.5mm; font-size: 4.5pt; font-weight: 700; line-height: 1.05;">
-                            Exp: <span id="thermal-expired">31 Des 2026</span>
+                        <!-- Kolom Kanan: QR Code Validasi -->
+                        <div style="width: 20mm; shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;">
+                            <div id="thermal-qrcode" style="width: 19mm; height: 19mm; display: flex; align-items: center; justify-content: center;"></div>
+                            <span style="font-size: 4pt; font-weight: 700; margin-top: 0.5mm; letter-spacing: 0.2px;">SCAN VALIDASI</span>
                         </div>
                     </div>
                 </div>
@@ -804,7 +804,7 @@
     <footer class="no-print bg-white border-t border-slate-200 py-4 mt-8">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
             <span>&copy; 2026 <strong>Klinik Utama Shanaya Purwakarta</strong>. Sistem Voucher Tindakan Terintegrasi.</span>
-            <span>Format Cetak: <strong>15×7 cm</strong> &amp; <strong>Thermal 30×50 mm</strong></span>
+            <span>Format Cetak: <strong>15×7 cm</strong> &amp; <strong>Thermal 50×30 mm (Landscape)</strong></span>
         </div>
     </footer>
 
@@ -855,6 +855,7 @@
         let currentVoucherCode = '';
         let customActionPrefixEdited = false;
         let qrInstance = null;
+        let pollingIntervalId = null;
         let adminPassword = localStorage.getItem('shanaya_admin_pwd') || 'shanaya2026';
         let adminWhatsappNumber = localStorage.getItem('shanaya_admin_wa') || '085222313233';
         let isAdminAuthenticated = false;
@@ -894,13 +895,13 @@
                 harga_diskon: Number(v.hargaDiskon) || 0,
                 expired: v.expired,
                 status: v.status,
-                created_at_text: v.createdAt,
-                claimed_at: v.claimedAt,
-                used_at: v.usedAt
+                created_at_text: v.createdAt || new Date().toLocaleDateString('id-ID'),
+                claimed_at: v.claimedAt || null,
+                used_at: v.usedAt || null
             };
         }
 
-        // Inisialisasi Koneksi Supabase & Realtime Subscription
+        // Inisialisasi Koneksi Supabase & Realtime Subscription (dengan fallback aman jika WebSocket diblokir sandbox)
         async function initSupabaseConnection(notify = false) {
             const badge = document.getElementById('db-status-badge');
             const modalBadge = document.getElementById('modal-sb-status');
@@ -919,7 +920,13 @@
             }
 
             try {
-                supabaseClient = window.supabase.createClient(supabaseUrl, supabaseAnonKey);
+                supabaseClient = window.supabase.createClient(supabaseUrl, supabaseAnonKey, {
+                    realtime: {
+                        params: {
+                            eventsPerSecond: 2
+                        }
+                    }
+                });
                 const syncOk = await syncFromDatabase(notify);
 
                 if (!syncOk) {
@@ -934,15 +941,31 @@
                     return false;
                 }
 
-                if (realtimeChannel) {
-                    supabaseClient.removeChannel(realtimeChannel);
-                }
-                realtimeChannel = supabaseClient
-                    .channel('shanaya-vouchers-realtime')
-                    .on('postgres_changes', { event: '*', schema: 'public', table: 'vouchers' }, () => {
+                // Mulai sinkronisasi berkala (REST polling aman di semua lingkungan termasuk sandbox/iframe)
+                if (pollingIntervalId) clearInterval(pollingIntervalId);
+                pollingIntervalId = setInterval(() => {
+                    if (document.visibilityState === 'visible') {
                         syncFromDatabase(false);
-                    })
-                    .subscribe();
+                    }
+                }, 15000);
+
+                // Aktifkan WebSocket Realtime hanya jika tidak berada di dalam iframe/sandbox yang memblokir wss://
+                const isSandboxedIframe = window.self !== window.top;
+                if (!isSandboxedIframe && typeof WebSocket !== 'undefined') {
+                    try {
+                        if (realtimeChannel) {
+                            supabaseClient.removeChannel(realtimeChannel);
+                        }
+                        realtimeChannel = supabaseClient
+                            .channel('shanaya-vouchers-realtime')
+                            .on('postgres_changes', { event: '*', schema: 'public', table: 'vouchers' }, () => {
+                                syncFromDatabase(false);
+                            })
+                            .subscribe();
+                    } catch (wsErr) {
+                        console.warn('WebSocket realtime dilewati (menggunakan REST sync):', wsErr);
+                    }
+                }
 
                 if (badge) {
                     badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
@@ -1305,7 +1328,7 @@
             }, 300);
         }
 
-        // Cetak Stiker Thermal Ukuran Presisi 30 x 50 mm
+        // Cetak Stiker Thermal Ukuran Presisi 50 x 30 mm (Landscape)
         function printThermalVoucher() {
             const activeData = selectedPreviewVoucher || {
                 code: currentVoucherCode,
@@ -1336,11 +1359,11 @@
                 dynamicStyle.id = 'dynamic-print-page-style';
                 document.head.appendChild(dynamicStyle);
             }
-            dynamicStyle.textContent = `@media print { @page { size: 30mm 50mm portrait; margin: 0 !important; } }`;
+            dynamicStyle.textContent = `@media print { @page { size: 50mm 30mm landscape; margin: 0 !important; } }`;
 
             document.documentElement.classList.add('print-thermal-html');
             document.body.classList.add('print-thermal-mode');
-            showToast(`Menyiapkan cetakan stiker Thermal 30 × 50 mm (${activeData.code})...`, 'info');
+            showToast(`Menyiapkan cetakan stiker Thermal Landscape 50 × 30 mm (${activeData.code})...`, 'info');
 
             const cleanupThermal = () => {
                 document.documentElement.classList.remove('print-thermal-html');
