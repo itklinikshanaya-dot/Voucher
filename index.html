@@ -891,8 +891,8 @@
                             class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-xl focus:border-sky-500 outline-none">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Supabase Anon Public Key</label>
-                        <input type="text" id="setting-supabase-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Supabase Anon / Publishable Key</label>
+                        <input type="text" id="setting-supabase-key" placeholder="sb_publishable_... atau eyJhbGciOiJIUzI1NiIs..."
                             class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-xl focus:border-sky-500 outline-none">
                     </div>
                 </div>
@@ -1091,26 +1091,29 @@
         const paramSbUrl = urlParams.get('sb_url');
         const paramSbKey = urlParams.get('sb_key');
         if (paramSbUrl && paramSbKey) {
-            localStorage.setItem('shanaya_sb_url', paramSbUrl.trim());
+            localStorage.setItem('shanaya_sb_url', paramSbUrl.trim().replace(/\/+$/, ''));
             localStorage.setItem('shanaya_sb_key', paramSbKey.trim());
         }
 
         function isValidSupabaseConfig(url, key) {
+            const cleanUrl = (url || '').trim().replace(/\/+$/, '');
+            const cleanKey = (key || '').trim();
             return Boolean(
-                url &&
-                key &&
-                url.startsWith('https://') &&
-                !url.includes('YOUR-PROJECT-ID') &&
-                !key.includes('YOUR-SUPABASE-ANON-PUBLIC-KEY')
+                cleanUrl &&
+                cleanKey &&
+                /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(cleanUrl) &&
+                !cleanUrl.includes('YOUR-PROJECT-ID') &&
+                !cleanKey.includes('YOUR-SUPABASE-ANON-PUBLIC-KEY')
             );
         }
 
         // State Koneksi Cloud Supabase
-        let supabaseUrl = localStorage.getItem('shanaya_sb_url') || DEFAULT_SUPABASE_URL;
-        let supabaseAnonKey = localStorage.getItem('shanaya_sb_key') || DEFAULT_SUPABASE_ANON_KEY;
+        let supabaseUrl = (localStorage.getItem('shanaya_sb_url') || DEFAULT_SUPABASE_URL).trim().replace(/\/+$/, '');
+        let supabaseAnonKey = (localStorage.getItem('shanaya_sb_key') || DEFAULT_SUPABASE_ANON_KEY).trim();
         let supabaseClient = null;
         let supabaseChannel = null;
         let cloudSyncTimer = null;
+        let lastSupabaseErrorMsg = '';
 
         function updateCloudBadge(isOnline, labelText) {
             const badge = document.getElementById('cloud-status-badge');
@@ -1179,19 +1182,51 @@
         }
 
         async function initSupabase() {
-            if (!isValidSupabaseConfig(supabaseUrl, supabaseAnonKey) || typeof window.supabase === 'undefined') {
+            const cleanUrl = (supabaseUrl || '').trim().replace(/\/+$/, '');
+            const cleanKey = (supabaseAnonKey || '').trim();
+            lastSupabaseErrorMsg = '';
+
+            if (!cleanUrl || !cleanKey) {
                 supabaseClient = null;
                 updateCloudBadge(false, 'Mode Lokal');
                 return false;
             }
+
+            if (!isValidSupabaseConfig(cleanUrl, cleanKey)) {
+                supabaseClient = null;
+                lastSupabaseErrorMsg = 'Format Project URL harus https://[id-project].supabase.co';
+                updateCloudBadge(false, 'URL Supabase Tidak Valid');
+                return false;
+            }
+
+            if (typeof window.supabase === 'undefined') {
+                supabaseClient = null;
+                lastSupabaseErrorMsg = 'SDK Supabase gagal dimuat. Periksa koneksi internet Anda.';
+                updateCloudBadge(false, 'SDK Offline');
+                return false;
+            }
+
             try {
-                supabaseClient = window.supabase.createClient(supabaseUrl, supabaseAnonKey);
+                supabaseClient = window.supabase.createClient(cleanUrl, cleanKey);
                 const voucherOk = await syncFromDatabase(false);
                 await syncPerujukFromDatabase(false);
 
                 if (!voucherOk) {
+                    supabaseClient = null;
                     updateCloudBadge(false, 'Gagal Koneksi Supabase');
                     return false;
+                }
+
+                // Jika database cloud masih kosong tetapi lokal punya data, otomatis unggah ke cloud
+                if (vouchers.length > 0) {
+                    for (const item of vouchers) {
+                        await upsertVoucherToCloud(item);
+                    }
+                }
+                if (perujukList.length > 0) {
+                    for (const p of perujukList) {
+                        await upsertPerujukToCloud(p);
+                    }
                 }
 
                 if (supabaseChannel) {
@@ -1217,7 +1252,9 @@
                 return true;
             } catch (err) {
                 console.warn('Supabase init error:', err);
-                updateCloudBadge(false, 'Mode Lokal');
+                supabaseClient = null;
+                lastSupabaseErrorMsg = err?.message || 'Gagal menghubungi server Supabase.';
+                updateCloudBadge(false, 'Gagal Koneksi Supabase');
                 return false;
             }
         }
@@ -1232,27 +1269,30 @@
 
                 if (error) {
                     console.warn('Sync vouchers error:', error.message);
+                    lastSupabaseErrorMsg = error.message;
                     return false;
                 }
 
                 if (Array.isArray(data)) {
-                    vouchers = data.map(row => ({
-                        code: row.code,
-                        nama: row.nama || '',
-                        nik: row.nik || '',
-                        alamat: row.alamat || '',
-                        wa: row.wa || '',
-                        tindakan: row.tindakan || '',
-                        perujuk: row.perujuk || '',
-                        hargaVoucher: Number(row.harga_voucher) || 0,
-                        hargaDiskon: Number(row.harga_diskon) || 0,
-                        expired: row.expired || '',
-                        status: row.status || 'DITERBITKAN',
-                        createdAt: row.created_at_text || '',
-                        claimedAt: row.claimed_at || null,
-                        usedAt: row.used_at || null
-                    }));
-                    localStorage.setItem('shanaya_vouchers_v3', JSON.stringify(vouchers));
+                    if (data.length > 0 || vouchers.length === 0) {
+                        vouchers = data.map(row => ({
+                            code: row.code,
+                            nama: row.nama || '',
+                            nik: row.nik || '',
+                            alamat: row.alamat || '',
+                            wa: row.wa || '',
+                            tindakan: row.tindakan || '',
+                            perujuk: row.perujuk || '',
+                            hargaVoucher: Number(row.harga_voucher) || 0,
+                            hargaDiskon: Number(row.harga_diskon) || 0,
+                            expired: row.expired || '',
+                            status: row.status || 'DITERBITKAN',
+                            createdAt: row.created_at_text || '',
+                            claimedAt: row.claimed_at || null,
+                            usedAt: row.used_at || null
+                        }));
+                        localStorage.setItem('shanaya_vouchers_v3', JSON.stringify(vouchers));
+                    }
                     updateBadgeCount();
                     renderKasirClaimedQueue();
                     renderKasirValidatedReport();
@@ -1265,51 +1305,8 @@
                 return false;
             } catch (e) {
                 console.warn('Sync vouchers exception:', e);
+                lastSupabaseErrorMsg = e?.message || 'Koneksi terputus saat sinkronisasi.';
                 return false;
-            }
-        }
-
-        async function syncFromDatabase(notify = false) {
-            if (!supabaseClient) return;
-            try {
-                const { data, error } = await supabaseClient
-                    .from('vouchers')
-                    .select('*')
-                    .order('created_at', { ascending: false });
-
-                if (error) {
-                    console.warn('Sync vouchers error:', error.message);
-                    return;
-                }
-
-                if (Array.isArray(data)) {
-                    vouchers = data.map(row => ({
-                        code: row.code,
-                        nama: row.nama || '',
-                        nik: row.nik || '',
-                        alamat: row.alamat || '',
-                        wa: row.wa || '',
-                        tindakan: row.tindakan || '',
-                        perujuk: row.perujuk || '',
-                        hargaVoucher: Number(row.harga_voucher) || 0,
-                        hargaDiskon: Number(row.harga_diskon) || 0,
-                        expired: row.expired || '',
-                        status: row.status || 'DITERBITKAN',
-                        createdAt: row.created_at_text || '',
-                        claimedAt: row.claimed_at || null,
-                        usedAt: row.used_at || null
-                    }));
-                    localStorage.setItem('shanaya_vouchers_v3', JSON.stringify(vouchers));
-                    updateBadgeCount();
-                    renderKasirClaimedQueue();
-                    renderKasirValidatedReport();
-                    renderVoucherHistory();
-                    renderPerujukList();
-                    refreshAdminVoucherDropdown();
-                    if (notify) showToast('Data voucher berhasil disinkronkan dari Cloud!', 'success');
-                }
-            } catch (e) {
-                console.warn('Sync vouchers exception:', e);
             }
         }
 
@@ -3119,7 +3116,7 @@ Mohon konfirmasi untuk jadwal tindakan di klinik. Terima kasih!`;
         async function saveAdminSettings(e) {
             e.preventDefault();
             const newWa = document.getElementById('setting-admin-wa').value.trim();
-            const newSbUrl = document.getElementById('setting-supabase-url').value.trim();
+            const newSbUrl = document.getElementById('setting-supabase-url').value.trim().replace(/\/+$/, '');
             const newSbKey = document.getElementById('setting-supabase-key').value.trim();
             const newPwd = document.getElementById('new-admin-pwd').value.trim();
 
@@ -3143,11 +3140,18 @@ Mohon konfirmasi untuk jadwal tindakan di klinik. Terima kasih!`;
 
             closeAdminSettingsModal();
             if (supabaseUrl && supabaseAnonKey) {
+                showToast('Menghubungkan ke Supabase...', 'info');
                 const ok = await initSupabase();
-                showToast(ok ? 'Pengaturan & koneksi Supabase berhasil disimpan!' : 'Pengaturan tersimpan, periksa kembali URL/Key Supabase.', ok ? 'success' : 'error');
+                if (ok) {
+                    showToast('Berhasil terhubung ke Supabase Cloud!', 'success');
+                } else {
+                    const detail = lastSupabaseErrorMsg ? ` (${lastSupabaseErrorMsg})` : ' Pastikan tabel sudah dibuat lewat supabase-schema.sql.';
+                    showToast(`Koneksi Supabase gagal${detail}`, 'error');
+                }
             } else {
+                supabaseClient = null;
                 updateCloudBadge(false, 'Mode Lokal');
-                showToast('Pengaturan Admin berhasil disimpan!', 'success');
+                showToast('Pengaturan Admin berhasil disimpan (Mode Lokal)!', 'success');
             }
         }
 
