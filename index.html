@@ -126,14 +126,11 @@
             align-items: center;
             justify-content: space-between;
             text-align: center;
-            color: #000000;
-            font-family: 'Inter', Arial, sans-serif;
-            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
-            margin: 0 auto;
+            color: #0f172a;
         }
 
         /* =========================================================
-           PENGATURAN CETAK KARTU 15 CM X 7 CM (DEFAULT)
+           PENGATURAN CETAK FISIK PRESISI 15 CM X 7 CM
            ========================================================= */
         @media print {
             @page {
@@ -199,10 +196,12 @@
                 <!-- Brand Logo (Klik 3x untuk membuka Akses Tersembunyi Admin & Kasir) -->
                 <div class="flex items-center justify-between">
                     <div id="header-logo-container" onclick="handleSecretLogoTap()" class="h-10 sm:h-11 flex items-center cursor-pointer select-none" title="Klinik Utama Shanaya Purwakarta"></div>
-                    <span class="sm:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
-                        <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
-                        Portal Klaim Pasien
-                    </span>
+                    <div class="flex items-center gap-1.5">
+                        <span id="public-cloud-badge" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
+                            <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+                            <span>Portal Klaim Pasien</span>
+                        </span>
+                    </div>
                 </div>
 
                 <!-- Navigasi Publik (Halaman Admin disembunyikan dari menu publik) -->
@@ -252,7 +251,7 @@
                         <i class="fa-solid fa-ticket text-xl"></i>
                     </div>
                     <h1 class="text-lg sm:text-xl font-display font-bold text-slate-900">Portal Klaim Voucher Pasien</h1>
-                    <p class="text-xs sm:text-sm text-slate-500 mt-1">Masukkan <strong>Kode Voucher</strong> yang Anda terima dari Admin atau Perujuk Klinik Utama Shanaya untuk melakukan aktivasi / klaim sebelum ke Kasir.</p>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1">Masukkan <strong>Kode Voucher</strong> yang Anda terima dari Admin Klinik Utama Shanaya untuk melakukan aktivasi / klaim sebelum ke Kasir.</p>
                 </div>
 
                 <!-- Input Kode Voucher Pasien -->
@@ -1030,7 +1029,7 @@
         // URL Portal Klaim Pasien (Untuk QR Code pada Kartu 15x7 cm & Thermal 30x50 mm)
         const CLAIM_PORTAL_URL = 'https://vouchershanaya.vercel.app/';
 
-        // Konfigurasi Default Supabase (Opsional, dapat diatur melalui Pengaturan Admin)
+        // Konfigurasi Opsional Supabase (Kosong secara default agar berjalan dalam Mode Lokal hingga diisi di Pengaturan Admin)
         const DEFAULT_SUPABASE_URL = '';
         const DEFAULT_SUPABASE_ANON_KEY = '';
 
@@ -1087,6 +1086,25 @@
         let logoTapCount = 0;
         let logoTapTimer = null;
 
+        // Ambil konfigurasi Supabase dari URL query (jika ada), localStorage, atau DEFAULT_SUPABASE_*
+        const urlParams = new URLSearchParams(window.location.search);
+        const paramSbUrl = urlParams.get('sb_url');
+        const paramSbKey = urlParams.get('sb_key');
+        if (paramSbUrl && paramSbKey) {
+            localStorage.setItem('shanaya_sb_url', paramSbUrl.trim());
+            localStorage.setItem('shanaya_sb_key', paramSbKey.trim());
+        }
+
+        function isValidSupabaseConfig(url, key) {
+            return Boolean(
+                url &&
+                key &&
+                url.startsWith('https://') &&
+                !url.includes('YOUR-PROJECT-ID') &&
+                !key.includes('YOUR-SUPABASE-ANON-PUBLIC-KEY')
+            );
+        }
+
         // State Koneksi Cloud Supabase
         let supabaseUrl = localStorage.getItem('shanaya_sb_url') || DEFAULT_SUPABASE_URL;
         let supabaseAnonKey = localStorage.getItem('shanaya_sb_key') || DEFAULT_SUPABASE_ANON_KEY;
@@ -1096,12 +1114,19 @@
 
         function updateCloudBadge(isOnline, labelText) {
             const badge = document.getElementById('cloud-status-badge');
+            const publicBadge = document.getElementById('public-cloud-badge');
             const modalInd = document.getElementById('modal-cloud-indicator');
             if (badge) {
                 badge.className = isOnline
                     ? 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200'
                     : 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200';
                 badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}"></span><span>${labelText}</span>`;
+            }
+            if (publicBadge) {
+                publicBadge.className = isOnline
+                    ? 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : 'hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200';
+                publicBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-sky-500'}"></span><span>${isOnline ? 'Cloud Sync Aktif' : 'Portal Klaim Pasien'}</span>`;
             }
             if (modalInd) {
                 modalInd.className = isOnline
@@ -1154,15 +1179,20 @@
         }
 
         async function initSupabase() {
-            if (!supabaseUrl || !supabaseAnonKey || typeof window.supabase === 'undefined') {
+            if (!isValidSupabaseConfig(supabaseUrl, supabaseAnonKey) || typeof window.supabase === 'undefined') {
                 supabaseClient = null;
                 updateCloudBadge(false, 'Mode Lokal');
                 return false;
             }
             try {
                 supabaseClient = window.supabase.createClient(supabaseUrl, supabaseAnonKey);
-                await syncFromDatabase(false);
+                const voucherOk = await syncFromDatabase(false);
                 await syncPerujukFromDatabase(false);
+
+                if (!voucherOk) {
+                    updateCloudBadge(false, 'Gagal Koneksi Supabase');
+                    return false;
+                }
 
                 if (supabaseChannel) {
                     supabaseClient.removeChannel(supabaseChannel);
@@ -1188,6 +1218,53 @@
             } catch (err) {
                 console.warn('Supabase init error:', err);
                 updateCloudBadge(false, 'Mode Lokal');
+                return false;
+            }
+        }
+
+        async function syncFromDatabase(notify = false) {
+            if (!supabaseClient) return false;
+            try {
+                const { data, error } = await supabaseClient
+                    .from('vouchers')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (error) {
+                    console.warn('Sync vouchers error:', error.message);
+                    return false;
+                }
+
+                if (Array.isArray(data)) {
+                    vouchers = data.map(row => ({
+                        code: row.code,
+                        nama: row.nama || '',
+                        nik: row.nik || '',
+                        alamat: row.alamat || '',
+                        wa: row.wa || '',
+                        tindakan: row.tindakan || '',
+                        perujuk: row.perujuk || '',
+                        hargaVoucher: Number(row.harga_voucher) || 0,
+                        hargaDiskon: Number(row.harga_diskon) || 0,
+                        expired: row.expired || '',
+                        status: row.status || 'DITERBITKAN',
+                        createdAt: row.created_at_text || '',
+                        claimedAt: row.claimed_at || null,
+                        usedAt: row.used_at || null
+                    }));
+                    localStorage.setItem('shanaya_vouchers_v3', JSON.stringify(vouchers));
+                    updateBadgeCount();
+                    renderKasirClaimedQueue();
+                    renderKasirValidatedReport();
+                    renderVoucherHistory();
+                    renderPerujukList();
+                    refreshAdminVoucherDropdown();
+                    if (notify) showToast('Data voucher berhasil disinkronkan dari Supabase!', 'success');
+                    return true;
+                }
+                return false;
+            } catch (e) {
+                console.warn('Sync vouchers exception:', e);
                 return false;
             }
         }
@@ -1987,13 +2064,13 @@
                     ctx.font = '800 22px Inter, Arial, sans-serif';
                     ctx.fillText('SCAN / LINK CLAIM', W / 2, 466);
 
-                    drawRoundedRectPath(ctx, 32, 500, W - 64, 86, 12);
+                    drawRoundedRectPath(ctx, 16, 488, W - 32, 108, 12);
                     ctx.strokeStyle = '#000000';
-                    ctx.lineWidth = 4;
+                    ctx.lineWidth = 5;
                     ctx.stroke();
 
-                    ctx.font = '900 34px monospace';
-                    ctx.fillText(item.code, W / 2, 555);
+                    ctx.font = '900 56px monospace';
+                    ctx.fillText(item.code, W / 2, 560);
 
                     ctx.font = '700 26px Inter, Arial, sans-serif';
                     const tLines = wrapCanvasLines(ctx, item.tindakan, W - 64, 2);
@@ -2219,14 +2296,14 @@
                         }
                         .thermal-code-box {
                             width: 100% !important;
-                            border: 1px solid #000000 !important;
+                            border: 1.5px solid #000000 !important;
                             border-radius: 2px !important;
-                            padding: 0.6mm 1mm !important;
+                            padding: 0.9mm 0.5mm !important;
                             box-sizing: border-box !important;
                         }
                         .th-code {
                             font-family: monospace !important;
-                            font-size: 6.2pt !important;
+                            font-size: 10pt !important;
                             font-weight: 900 !important;
                             letter-spacing: 0.2px !important;
                         }
@@ -2655,14 +2732,14 @@
                 ctx.font = '800 22px Inter, Arial, sans-serif';
                 ctx.fillText('SCAN / LINK CLAIM', W / 2, 466);
 
-                // Kotak Kode Voucher Khusus Tindakan
-                drawRoundedRectPath(ctx, 32, 500, W - 64, 86, 12);
+                // Kotak Kode Voucher Khusus Tindakan (10pt Bold)
+                drawRoundedRectPath(ctx, 16, 488, W - 32, 108, 12);
                 ctx.strokeStyle = '#000000';
-                ctx.lineWidth = 4;
+                ctx.lineWidth = 5;
                 ctx.stroke();
 
-                ctx.font = '900 34px monospace';
-                ctx.fillText(activeData.code, W / 2, 555);
+                ctx.font = '900 56px monospace';
+                ctx.fillText(activeData.code, W / 2, 560);
 
                 // Nama Tindakan & Harga Diskon
                 ctx.font = '700 26px Inter, Arial, sans-serif';
