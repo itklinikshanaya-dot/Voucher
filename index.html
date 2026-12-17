@@ -1743,18 +1743,26 @@
                     }
                 }
 
-                if (supabaseChannel) {
-                    supabaseClient.removeChannel(supabaseChannel);
+                // Aktifkan Realtime hanya jika WebSocket diizinkan (menghindari SecurityError di pratinjau Canvas)
+                try {
+                    const isRestrictedPreview = window.location.protocol === 'blob:' || window.location.protocol === 'about:' || window.location.hostname === '';
+                    if (!isRestrictedPreview && typeof WebSocket !== 'undefined') {
+                        if (supabaseChannel) {
+                            supabaseClient.removeChannel(supabaseChannel);
+                        }
+                        supabaseChannel = supabaseClient
+                            .channel('shanaya-realtime-all')
+                            .on('postgres_changes', { event: '*', schema: 'public', table: 'vouchers' }, () => {
+                                syncFromDatabase(false);
+                            })
+                            .on('postgres_changes', { event: '*', schema: 'public', table: 'perujuk' }, () => {
+                                syncPerujukFromDatabase(false);
+                            })
+                            .subscribe();
+                    }
+                } catch (rtErr) {
+                    console.warn('Supabase Realtime WebSocket tidak tersedia di lingkungan ini, menggunakan sinkronisasi polling HTTP:', rtErr);
                 }
-                supabaseChannel = supabaseClient
-                    .channel('shanaya-realtime-all')
-                    .on('postgres_changes', { event: '*', schema: 'public', table: 'vouchers' }, () => {
-                        syncFromDatabase(false);
-                    })
-                    .on('postgres_changes', { event: '*', schema: 'public', table: 'perujuk' }, () => {
-                        syncPerujukFromDatabase(false);
-                    })
-                    .subscribe();
 
                 if (cloudSyncTimer) clearInterval(cloudSyncTimer);
                 cloudSyncTimer = setInterval(() => {
